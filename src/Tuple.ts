@@ -231,6 +231,7 @@ const Tuple = <R extends readonly (Runtype.Core | Spread)[]>(...components: R): 
 
 		const values: unknown[] = [...x]
 		let results: Result<unknown>[] = []
+		let resultRest: Result<unknown> | undefined = undefined
 		if (globalThis.Array.isArray(expected.components)) {
 			const components = expected.components as Tuple.Components.Fixed<R>
 			for (const component of components) {
@@ -241,7 +242,6 @@ const Tuple = <R extends readonly (Runtype.Core | Spread)[]>(...components: R): 
 		} else {
 			const components = expected.components as Tuple.Components.Variadic<R>
 			const resultsLeading: Result<unknown>[] = []
-			let resultRest: Result<unknown> | undefined = undefined
 			const resultsTrailing: Result<unknown>[] = []
 			for (const component of components.leading) {
 				const received = values.shift()
@@ -268,7 +268,12 @@ const Tuple = <R extends readonly (Runtype.Core | Spread)[]>(...components: R): 
 			return FAILURE.CONTENT_INCORRECT({ expected, received: x, details })
 		else
 			return SUCCESS(
-				parsing ? (results as Success<any>[]).map(result => result.value) : x,
+				parsing
+					? (results as Success<any>[]).flatMap(result =>
+							// The rest component yields an array of elements, whereas the others yield an element.
+							result === resultRest ? result.value : [result.value],
+						)
+					: x,
 			) as Result<any>
 	}, Spread.asSpreadable(base)).with(self => defineIntrinsics({}, { asReadonly: () => self }))
 }

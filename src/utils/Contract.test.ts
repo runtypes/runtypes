@@ -103,6 +103,13 @@ Deno.test("Contract", async t => {
 		}).enforce((...args) => args.map(globalThis.String))
 		assertEquals(contractedFunction("42", "24"), [42, 24])
 	})
+	await t.step("should pass rest arguments", async t => {
+		const contractedFunction = Contract({
+			receives: Tuple(String, ...Array(Number)),
+			returns: Array(Unknown),
+		}).enforce((s, ...numbers) => [s, numbers])
+		assertEquals(contractedFunction("sum", 1, 2, 3), ["sum", [1, 2, 3]])
+	})
 	await t.step("skips checking when created without runtypes", async t => {
 		const contractedFunction = Contract({}).enforce((a: 42) => a)
 		assertEquals<42>(contractedFunction(42), 42)
