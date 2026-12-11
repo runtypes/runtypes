@@ -155,7 +155,14 @@ namespace Object {
 
 const Object = <O extends Object.Fields>(fields: O): Object<O> => {
 	return Runtype.create<Object<O>>(
-		({ received: x, innerValidate, expected, parsing, memoParsed: memoParsedInherited }) => {
+		({
+			received: x,
+			innerValidate,
+			expected,
+			parsing,
+			memoParsed: memoParsedInherited,
+			memoParsedKey,
+		}) => {
 			if (x === null || x === undefined) return FAILURE.TYPE_INCORRECT({ expected, received: x })
 
 			const keysOfFields = enumerableKeysOf(expected.fields)
@@ -167,8 +174,10 @@ const Object = <O extends Object.Fields>(fields: O): Object<O> => {
 			const memoParsed = memoParsedInherited ?? new WeakMap()
 			const parsed = (() => {
 				if (isObject(x)) {
-					const parsed = memoParsed.get(x) ?? {}
-					memoParsed.set(x, parsed)
+					const memo = memoParsed.get(x) ?? new Map()
+					memoParsed.set(x, memo)
+					const parsed = memo.get(memoParsedKey) ?? {}
+					memo.set(memoParsedKey, parsed)
 					return parsed
 				} else {
 					return {}

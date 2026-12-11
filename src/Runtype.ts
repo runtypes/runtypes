@@ -57,11 +57,16 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 		(
 			context: Context<Runtype.Core<T, X>> & {
 				visited: VisitedState
-				memoParsed?: WeakMap<object, object>
+				memoParsed?: WeakMap<object, Map<object, object>>
 			},
 		): Result<T | X>
 		validate: <R extends Runtype>(
-			context: Context<R> & { innerValidate: InnerValidate; memoParsed: WeakMap<object, object> },
+			context: Context<R> & {
+				innerValidate: InnerValidate
+				/** Lazy copies the underlying validator, so both share this identity. */
+				memoParsedKey: object
+				memoParsed: WeakMap<object, Map<object, object>>
+			},
 		) => Result<Static<R> | Parsed<R>>
 		extensions: (object | ((self: Runtype) => object))[]
 	}
@@ -76,7 +81,12 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 
 	/** @internal */ static create = <R extends Runtype>(
 		validate: (
-			context: Context<R> & { innerValidate: InnerValidate; memoParsed?: WeakMap<object, object> },
+			context: Context<R> & {
+				innerValidate: InnerValidate
+				/** Lazy copies the underlying validator, so both share this identity. */
+				memoParsedKey: object
+				memoParsed?: WeakMap<object, Map<object, object>>
+			},
 		) => Result<Static<R> | Parsed<R>>,
 		base: Runtype.Base<R>,
 	): R => new Runtype(validate as any, base) as R
@@ -105,7 +115,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 					memoParsed,
 				}: Context<Runtype<T, X>> & {
 					visited: VisitedState
-					memoParsed: WeakMap<object, object>
+					memoParsed: WeakMap<object, Map<object, object>>
 				}) => {
 					if (isObject(received)) {
 						const memo = visited.memo(received, expected, null)
@@ -115,18 +125,29 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 							const result = expected[RuntypePrivate].validate({
 								received,
 								innerValidate,
+								memoParsedKey: expected[RuntypePrivate],
 								expected,
 								parsing,
 								memoParsed,
 							})
+							// Only in-progress outputs can be targets of recursive wrapper references.
+							memoParsed?.get(received)?.delete(expected[RuntypePrivate])
 							visited.memo(received, expected, result)
 							return result
-						} else return SUCCESS((parsing && memoParsed?.get(received)) || received)
+						} else {
+							// Recursive wrappers can differ from the Object or Record currently building
+							// their output. Use the innermost active output for those wrappers.
+							const outputs = memoParsed?.get(received)
+							const parsed =
+								outputs?.get(expected[RuntypePrivate]) ?? (outputs && [...outputs.values()].pop())
+							return SUCCESS((parsing && parsed) || received)
+						}
 					} else {
 						const innerValidate = Runtype.#createInnerValidate(visited)
 						return expected[RuntypePrivate].validate({
 							received,
 							innerValidate,
+							memoParsedKey: expected[RuntypePrivate],
 							expected,
 							parsing,
 							memoParsed,
@@ -475,7 +496,9 @@ type Validated<T, U> = IsAny<T & U> extends true ? T : T & U
 type Context<R extends Runtype.Core> = { expected: R; received: unknown; parsing: boolean }
 
 type InnerValidate = <T, X>(
-	context: Context<Runtype.Core<T, X>> & { memoParsed?: WeakMap<object, object> },
+	context: Context<Runtype.Core<T, X>> & {
+		memoParsed?: WeakMap<object, Map<object, object>>
+	},
 ) => Result<T | X>
 
 type VisitedState = {
