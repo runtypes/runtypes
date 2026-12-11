@@ -234,3 +234,38 @@ Deno.test("Record preserves cycles when parsing nested objects", () => {
 	assertEquals(parsed.children.self === parsed, true)
 	assertEquals(parsed === input, false)
 })
+
+Deno.test("Record keeps parsed results separate for different schemas", () => {
+	const shared = { value: "hello" }
+	const strings = Record(String, String)
+	const lengths = Record(
+		String,
+		String.withParser(value => value.length),
+	)
+	for (const fields of [
+		{ strings, lengths },
+		{ lengths, strings },
+	]) {
+		const parsed = Object(fields).parse({ strings: shared, lengths: shared })
+		assertEquals(parsed.strings, { value: "hello" })
+		assertEquals(parsed.lengths, { value: 5 })
+		assertEquals(parsed.strings === (parsed.lengths as unknown), false)
+	}
+	assertEquals(shared, { value: "hello" })
+})
+
+Deno.test("Record keeps parsed results separate from Object schemas", () => {
+	const shared = { value: "hello" }
+	const strings = Record(String, String)
+	const lengths = Object({ value: String.withParser(value => value.length) })
+	for (const fields of [
+		{ strings, lengths },
+		{ lengths, strings },
+	]) {
+		const parsed = Object(fields).parse({ strings: shared, lengths: shared })
+		assertEquals(parsed.strings, { value: "hello" })
+		assertEquals(parsed.lengths, { value: 5 })
+		assertEquals(parsed.strings === (parsed.lengths as unknown), false)
+	}
+	assertEquals(shared, { value: "hello" })
+})

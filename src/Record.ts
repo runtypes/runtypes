@@ -92,7 +92,14 @@ const Record = <K extends Runtype.Core<PropertyKey>, V extends Runtype.Core>(
 	const valueRuntype = value
 
 	return Runtype.create<Record<K, V>>(
-		({ received: x, innerValidate, expected, parsing, memoParsed: memoParsedInherited }) => {
+		({
+			received: x,
+			innerValidate,
+			expected,
+			parsing,
+			memoParsed: memoParsedInherited,
+			memoParsedKey,
+		}) => {
 			if (x === null || x === undefined || typeof x !== "object")
 				return FAILURE.TYPE_INCORRECT({ expected, received: x })
 
@@ -103,8 +110,11 @@ const Record = <K extends Runtype.Core<PropertyKey>, V extends Runtype.Core>(
 			const keys = [...new Set([...extractLiteralKeys(key), ...enumerableKeysOf(x)])]
 			const results: globalThis.Record<PropertyKey, Result<unknown>> = {}
 			const memoParsed = memoParsedInherited ?? new WeakMap()
-			const parsed = memoParsed.get(x) ?? (Array.isArray(x) ? new globalThis.Array(x.length) : {})
-			memoParsed.set(x, parsed)
+			const memo = memoParsed.get(x) ?? new Map()
+			memoParsed.set(x, memo)
+			const parsed =
+				memo.get(memoParsedKey) ?? (Array.isArray(x) ? new globalThis.Array(x.length) : {})
+			memo.set(memoParsedKey, parsed)
 			for (const key of keys) {
 				const xHasKey = hasEnumerableOwn(key, x)
 				if (xHasKey) {
