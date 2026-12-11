@@ -432,6 +432,30 @@ type IsGeneric<R extends Runtype.Core> = string extends R["tag"] ? true : false
 
 type IsAny<T> = boolean extends (T extends never ? true : false) ? true : false
 
+type RequiredKnownKeys<T> = {
+	[K in keyof T]-?: string extends K
+		? never
+		: number extends K
+			? never
+			: symbol extends K
+				? never
+				: Pick<T, K> extends Required<Pick<T, K>>
+					? K
+					: never
+}[keyof T]
+
+// Require schema properties only when they are known to be present in the input.
+// Intersect the object types directly so unresolved generic property types remain
+// possible inputs. Keep possible union branches and the behavior without exact
+// optional property types.
+type OptionalCompatible<T, U> = { value: undefined } extends { value?: never }
+	? T & U
+	: T extends object
+		? U extends object
+			? T & U & Required<Pick<T, keyof T & RequiredKnownKeys<U>>>
+			: T & U
+		: T & U
+
 type Target<T, U, This extends Runtype.Core> =
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	IsAny<T & U> extends true
@@ -440,7 +464,11 @@ type Target<T, U, This extends Runtype.Core> =
 			? U
 			: [T & U] extends [never]
 				? T
-				: U
+				: This["tag"] extends "object"
+					? [OptionalCompatible<T, U>] extends [never]
+						? T
+						: U
+					: U
 
 type Validated<T, U> = IsAny<T & U> extends true ? T : T & U
 
