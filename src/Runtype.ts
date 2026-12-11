@@ -444,24 +444,15 @@ type RequiredKnownKeys<T> = {
 					: never
 }[keyof T]
 
-type IncompatibleOptionalKeys<T, U> = {
-	[K in keyof T & RequiredKnownKeys<U>]-?: Pick<T, K> extends Required<Pick<T, K>>
-		? never
-		: [Required<T>[K] & U[K]] extends [never]
-			? K
-			: never
-}[keyof T & RequiredKnownKeys<U>]
-
-// A present optional property must satisfy its declared value type, without the
-// implicit undefined from indexed access. Keep any possible union branch, and
-// retain the existing behavior when exactOptionalPropertyTypes is disabled.
+// Require schema properties only when they are known to be present in the input.
+// Intersect the object types directly so unresolved generic property types remain
+// possible inputs. Keep possible union branches and the behavior without exact
+// optional property types.
 type OptionalCompatible<T, U> = { value: undefined } extends { value?: never }
 	? T & U
 	: T extends object
 		? U extends object
-			? [IncompatibleOptionalKeys<T, U>] extends [never]
-				? T & U
-				: never
+			? T & U & Required<Pick<T, keyof T & RequiredKnownKeys<U>>>
 			: T & U
 		: T & U
 

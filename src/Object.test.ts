@@ -187,6 +187,28 @@ Deno.test("Object", async t => {
 		assert(Object({ forbidden: Never.optional() }).guard({}))
 	})
 
+	await t.step("optional properties retain generic input values", async t => {
+		const schema = Object({ optional: String.optional() })
+		const O: typeof schema = schema
+		const guard = <T extends string | undefined>(value: T) => O.guard({ optional: value })
+		const check = <T extends string | undefined>(value: T) => O.check({ optional: value })
+		const parse = <T extends string | undefined>(value: T) => O.parse({ optional: value })
+		const validate = <T extends string | undefined>(value: T) => {
+			const input = { optional: value }
+			O.assert(input)
+			return input
+		}
+
+		assert(guard("present"))
+		assert(!guard(undefined))
+		assertEquals(check("present"), { optional: "present" })
+		assertThrows(() => check(undefined))
+		assertEquals(parse("present"), { optional: "present" })
+		assertThrows(() => parse(undefined))
+		assertEquals(validate("present"), { optional: "present" })
+		assertThrows(() => validate(undefined))
+	})
+
 	await t.step("exact", async t => {
 		const O = Object({ x: String })
 		assert(!O.isExact)
