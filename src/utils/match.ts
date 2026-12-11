@@ -11,12 +11,10 @@ const match =
 		{ [K in keyof C]: C[K] extends Case<any, infer Y> ? Y : unknown }[number]
 	> =>
 	value => {
-		for (const [T, f] of cases)
-			try {
-				return f(T.parse(value))
-			} catch (error) {
-				continue
-			}
+		for (const [T, f] of cases) {
+			const result = T.inspect(value)
+			if (result.success) return f(result.value)
+		}
 		throw new Error("No alternatives were matched")
 	}
 
