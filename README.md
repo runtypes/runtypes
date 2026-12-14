@@ -328,12 +328,8 @@ Trivial items such as bare literals, `Literal`s, and single-element `Union`s and
 A `Template` internally constructs a `RegExp` to parse strings. This can lead to a problem if it contains multiple non-literal runtypes:
 
 ```ts
-const UpperCaseString = String.withConstraint(s => s === s.toUpperCase(), {
-	name: "UpperCaseString",
-})
-const LowerCaseString = String.withConstraint(s => s === s.toLowerCase(), {
-	name: "LowerCaseString",
-})
+const UpperCaseString = String.withConstraint(s => s === s.toUpperCase())
+const LowerCaseString = String.withConstraint(s => s === s.toLowerCase())
 Template(UpperCaseString, LowerCaseString) // DON'T DO THIS!
 ```
 
