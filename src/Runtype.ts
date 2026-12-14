@@ -246,14 +246,20 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	/**
 	 * Unions this Runtype with another.
 	 */
-	or<R extends Runtype.Core>(other: R): Union<[this, R]> {
+	or<R extends Runtype.Core, This extends Runtype.Core = this>(
+		this: This,
+		other: R,
+	): Union<[This, R]> {
 		return Union(this, other)
 	}
 
 	/**
 	 * Intersects this Runtype with another.
 	 */
-	and<R extends Runtype.Core>(other: R): Intersect<[this, R]> {
+	and<R extends Runtype.Core, This extends Runtype.Core = this>(
+		this: This,
+		other: R,
+	): Intersect<[This, R]> {
 		return Intersect(this, other)
 	}
 
@@ -262,35 +268,37 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	 *
 	 * Note that `Optional` is not a runtype, but just a contextual modifier which is only meaningful when defining the content of `Object`. If you want to allow the validated value to be `undefined`, use `undefinedable` method.
 	 */
-	optional(): Optional<this, never> {
-		return Optional<this>(this)
+	optional<This extends Runtype.Core = this>(this: This): Optional<This, never> {
+		return Optional<This>(this)
 	}
 
 	/**
 	 * Optionalizes this property, defaulting to the given value if this property was absent. Only meaningful for parsing.
 	 */
-	default<X = never>(value: X): Optional<this, X> {
+	default<X = never, This extends Runtype.Core = this>(this: This, value: X): Optional<This, X> {
 		return Optional(this, value)
 	}
 
 	/**
 	 * Unions this runtype with `Null`.
 	 */
-	nullable(): Union<[this, Literal<null>]> {
+	nullable<This extends Runtype.Core = this>(this: This): Union<[This, Literal<null>]> {
 		return Union(this, Literal(null))
 	}
 
 	/**
 	 * Unions this runtype with `Undefined`.
 	 */
-	undefinedable(): Union<[this, Literal<undefined>]> {
+	undefinedable<This extends Runtype.Core = this>(this: This): Union<[This, Literal<undefined>]> {
 		return Union(this, Literal(undefined))
 	}
 
 	/**
 	 * Unions this runtype with `Null` and `Undefined`.
 	 */
-	nullishable(): Union<[this, Literal<null>, Literal<undefined>]> {
+	nullishable<This extends Runtype.Core = this>(
+		this: This,
+	): Union<[This, Literal<null>, Literal<undefined>]> {
 		return Union(this, Literal(null), Literal(undefined))
 	}
 
@@ -299,9 +307,12 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	 *
 	 * Note that the constraint function always receives a **parsed** value from the base runtype, even when being run in a non-parsing validation method such as `check`. This might result in an unexpected behavior, because not only `Parser` runtypes but also some basic runtypes inherently have different semantics depending on whether executed in a parsing or non-parsing context. For example, `Object` runtypes return the original value itself which may contain additional properties when used with `check`, whereas they return a new object containing only the specified properties when used with `parse`.
 	 */
-	withConstraint<Y extends X>(constraint: (x: X) => boolean | string): Constraint<this, Y> {
-		return Constraint(this, (x: X): asserts x is Y => {
-			const message = constraint(x)
+	withConstraint<Y extends X, This extends Runtype.Core<T, X> = this>(
+		this: This,
+		constraint: (x: X) => boolean | string,
+	): Constraint<This, Y> {
+		return Constraint<This, Y>(this, (x: Parsed<This>): asserts x is Y => {
+			const message = constraint(x as X)
 			if (typeof message === "string") throw message
 			else if (!message) throw undefined
 		})
@@ -312,9 +323,12 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	 *
 	 * Note that the constraint function always receives a **parsed** value from the base runtype, even when being run in a non-parsing validation method such as `check`. This might result in an unexpected behavior, because not only `Parser` runtypes but also some basic runtypes inherently have different semantics depending on whether executed in a parsing or non-parsing context. For example, `Object` runtypes return the original value itself which may contain additional properties when used with `check`, whereas they return a new object containing only the specified properties when used with `parse`.
 	 */
-	withGuard<Y extends X>(guard: (x: X) => x is Y): Constraint<this, Y> {
-		return Constraint(this, (x: X): asserts x is Y => {
-			if (!guard(x)) throw undefined
+	withGuard<Y extends X, This extends Runtype.Core<T, X> = this>(
+		this: This,
+		guard: (x: X) => x is Y,
+	): Constraint<This, Y> {
+		return Constraint<This, Y>(this, (x: Parsed<This>): asserts x is Y => {
+			if (!guard(x as X)) throw undefined
 		})
 	}
 
@@ -323,22 +337,31 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	 *
 	 * Note that the constraint function always receives a **parsed** value from the base runtype, even when being run in a non-parsing validation method such as `check`. This might result in an unexpected behavior, because not only `Parser` runtypes but also some basic runtypes inherently have different semantics depending on whether executed in a parsing or non-parsing context. For example, `Object` runtypes return the original value itself which may contain additional properties when used with `check`, whereas they return a new object containing only the specified properties when used with `parse`.
 	 */
-	withAssertion<Y extends X>(assert: (x: X) => asserts x is Y): Constraint<this, Y> {
-		return Constraint(this, assert)
+	withAssertion<Y extends X, This extends Runtype.Core<T, X> = this>(
+		this: This,
+		assert: (x: X) => asserts x is Y,
+	): Constraint<This, Y> {
+		return Constraint<This, Y>(this, assert as (x: Parsed<This>) => asserts x is Y)
 	}
 
 	/**
 	 * Adds a brand to the type.
 	 */
-	withBrand<B extends string>(brand: B): Brand<B, this> {
+	withBrand<B extends string, This extends Runtype.Core = this>(
+		this: This,
+		brand: B,
+	): Brand<B, This> {
 		return Brand(brand, this)
 	}
 
 	/**
 	 * Chains custom parser after this runtype. Basically only works in the `parse` method, but in certain cases parsing is implied within a chain of normal validation, such as before execution of a constraint, or upon function boundaries enforced with `Contract` and `AsyncContract`.
 	 */
-	withParser<Y>(parser: (value: X) => Y): Parser<this, Y> {
-		return Parser(this, parser)
+	withParser<Y, This extends Runtype.Core = this>(
+		this: This,
+		parser: (value: X) => Y,
+	): Parser<This, Y> {
+		return Parser(this, parser as (value: Parsed<This>) => Y)
 	}
 
 	/**
