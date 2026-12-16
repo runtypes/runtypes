@@ -18,6 +18,46 @@ import {
 } from "@std/assert"
 
 Deno.test("Runtype", async t => {
+	await t.step("bound combinators retain their original runtype", () => {
+		const r = Number.clone()
+		const { nullable } = String
+		const result: ReturnType<typeof String.nullable> = nullable()
+		const isAny: IsAny<Static<typeof result>> = false
+		assertFalse(isAny)
+		const tag: "string" = result.alternatives[0].tag
+		assertEquals(tag, "string")
+		assertEquals(result.parse("abc"), "abc")
+		assertEquals(result.parse(null), null)
+
+		// @ts-expect-error: the bound method still validates strings
+		r.nullable = String.nullable
+		// @ts-expect-error: the left alternative would still be String
+		r.or = String.or
+		// @ts-expect-error: optional would wrap String instead of Number
+		r.optional = String.optional
+		const parsed = String.withParser(s => s)
+		// @ts-expect-error: a Parser and String have different tags even with identical value types
+		parsed.nullable = String.nullable
+		// @ts-expect-error: an explicit receiver cannot replace the bound one
+		String.nullable<typeof Number>()
+	})
+
+	await t.step("combinators on a union of runtypes", () => {
+		for (const r of [String, Number] as const) {
+			const nullable = r.nullable()
+			type Value = Static<typeof nullable>
+			const acceptsBoolean: boolean extends Value ? true : false = false
+			assertFalse(acceptsBoolean)
+			assertStrictEquals(nullable.alternatives[0], r)
+			const accepts = (value: unknown): boolean => nullable.guard(value)
+			const values: Value[] = ["abc", 42, null]
+			assertEquals(values.filter(accepts), r === String ? ["abc", null] : [42, null])
+			assertFalse(accepts(false))
+			assertStrictEquals(r.or(Literal(null)).alternatives[0], r)
+			assertStrictEquals(r.optional().underlying, r)
+		}
+	})
+
 	await t.step("base object", async t => {
 		const base = { tag: "R" as const }
 		const R = Runtype.create<Runtype<42> & typeof base>(
