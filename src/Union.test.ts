@@ -7,6 +7,7 @@ import Object from "./Object.ts"
 import { type Static } from "./Runtype.ts"
 import String from "./String.ts"
 import Union from "./Union.ts"
+import Unknown from "./Unknown.ts"
 import Failcode from "./result/Failcode.ts"
 import ValidationError from "./result/ValidationError.ts"
 import { assertEquals, assertInstanceOf, assertObjectMatch, assertThrows } from "@std/assert"
@@ -39,6 +40,26 @@ Deno.test("union", async t => {
 			)
 			assertEquals(match("42"), 84)
 			assertEquals(match(true), false)
+		})
+
+		await t.step("should not catch errors thrown by cases", async t => {
+			const match = Union(Number, Unknown).match(
+				n => {
+					throw new Error(`Case failed: ${n}`)
+				},
+				() => "unknown",
+			)
+			assertThrows(() => match(42), Error, "Case failed: 42")
+			assertEquals(match("hello"), "unknown")
+		})
+
+		await t.step("should try the next alternative if a parser throws", async t => {
+			const match = Union(String.withParser(JSON.parse), String).match(
+				json => json,
+				str => str.length,
+			)
+			assertEquals(match("[42]"), [42])
+			assertEquals(match("hello"), 5)
 		})
 	})
 

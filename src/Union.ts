@@ -82,13 +82,12 @@ const Union = <R extends readonly Runtype.Core[]>(...alternatives: R): Union<R> 
 			{
 				match: ((...cases) =>
 					value => {
-						for (let i = 0; i < self.alternatives.length; i++)
-							try {
-								// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-								return cases[i]!(self.alternatives[i]!.parse(value))
-							} catch (error) {
-								continue
-							}
+						for (let i = 0; i < self.alternatives.length; i++) {
+							// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+							const result = self.alternatives[i]!.inspect(value)
+							// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+							if (result.success) return cases[i]!(result.value)
+						}
 						throw new Error("No alternatives were matched")
 					}) satisfies Match<R>,
 			},
