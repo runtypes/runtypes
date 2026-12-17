@@ -1,4 +1,7 @@
 import Literal from "./Literal.ts"
+import Number from "./Number.ts"
+import Object from "./Object.ts"
+import type Runtype from "./Runtype.ts"
 import { type Parsed, type Static } from "./Runtype.ts"
 import String from "./String.ts"
 import Unknown from "./Unknown.ts"
@@ -25,6 +28,16 @@ Deno.test("Constraint", async t => {
 		assert(YourRuntype.guard(true))
 		// @ts-expect-error: should fail
 		assert(!YourRuntype.guard(false))
+	})
+
+	await t.step("withConstraint passed inline to a generic function", async t => {
+		const fromRuntype = <T>(runtype: Runtype.Core<T>, value: unknown): T => runtype.check(value)
+		const value = fromRuntype(
+			Object({ n: Number }).withConstraint(x => x.n > 0),
+			{ n: 1 },
+		)
+		const n: number = value.n
+		assertEquals(n, 1)
 	})
 
 	await t.step("withGuard", async t => {
