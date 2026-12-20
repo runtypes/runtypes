@@ -59,6 +59,16 @@ Deno.test("Parser", async t => {
 				assertEquals(O.parse({}), {})
 			})
 
+			await t.step("with properties made optional by `asPartial`", async t => {
+				const O = Object({ x: ParseInt, y: String.default("fallback") }).asPartial()
+				const absent: Parsed<typeof O> = { y: "fallback" }
+				const present: Parsed<typeof O> = { x: 42, y: "fallback" }
+				// @ts-expect-error: x is a number after parsing
+				const invalid: Parsed<typeof O> = { x: "42", y: "fallback" }
+				assertEquals(O.parse({}), absent)
+				assertEquals(O.parse({ x: "42" }), present)
+			})
+
 			await t.step("with optional properties with default values", async t => {
 				const O = Object({ x: String.withParser(() => 42 as const).default(0 as const) })
 				type OStatic = Static<typeof O>
