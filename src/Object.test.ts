@@ -22,6 +22,25 @@ import {
 } from "@std/assert"
 
 Deno.test("Object", async t => {
+	await t.step("only exact objects inspect extra properties", () => {
+		const R = Object({ id: Number })
+		const extra = Symbol()
+		let reads = 0
+		const input = {
+			id: 1,
+			get [extra]() {
+				reads++
+				return "extra"
+			},
+		}
+		assert(R.guard(input))
+		assertEquals(R.parse(input), { id: 1 })
+		assertEquals(reads, 0)
+		const result = R.exact().inspect(input)
+		assert(!result.success && result.code === Failcode.CONTENT_INCORRECT)
+		assertEquals(result.details[extra]?.code, Failcode.PROPERTY_PRESENT)
+		assertEquals(reads, 1)
+	})
 	const CrewMember = Object({
 		name: String,
 		rank: String,
