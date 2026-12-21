@@ -1,10 +1,8 @@
-import Literal from "../Literal.ts"
 import type Runtype from "../Runtype.ts"
-import { type Static } from "../Runtype.ts"
 import quoteWithDoubleQuote from "./quoteWithDoubleQuote.ts"
 import Failcode from "../result/Failcode.ts"
 import type Failure from "../result/Failure.ts"
-import show from "../utils-internal/show.ts"
+import show, { showLiteral } from "../utils-internal/show.ts"
 import typeOf from "../utils-internal/typeOf.ts"
 
 type FailureInitializer<C extends Failcode> = Failure & { code: C } extends infer F
@@ -57,10 +55,10 @@ const toMessage = (failure: Failure): string => {
 					return `Expected ${messageExpected}, but was ${messageReceived}`
 				}
 				default:
-					return `Expected ${show(failure.expected)}, but was ${show(Literal(failure.received as Static<Literal>))}`
+					return `Expected ${show(failure.expected)}, but was ${showLiteral(failure.received)}`
 			}
 		case Failcode.KEY_INCORRECT:
-			return `Expected key to be ${show(failure.expected)}, but was ${"details" in failure ? "incompatible" : show(Literal(failure.received as Static<Literal>))}`
+			return `Expected key to be ${show(failure.expected)}, but was ${"details" in failure ? "incompatible" : showLiteral(failure.received)}`
 		case Failcode.CONTENT_INCORRECT:
 			return `Expected ${show(failure.expected)}, but was incompatible`
 		case Failcode.ARGUMENTS_INCORRECT:

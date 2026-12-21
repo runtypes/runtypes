@@ -80,6 +80,13 @@ const showEmbedded =
 		return `\${${show(false, circular)(runtype)}}`
 	}
 
+const showLiteral = (value: unknown): string =>
+	typeof value === "bigint"
+		? globalThis.String(value) + "n"
+		: typeof value === "string"
+			? quoteWithDoubleQuote(value)
+			: globalThis.String(value)
+
 const show =
 	(needsParens: boolean, circular: Set<Runtype.Core>) =>
 	(runtype: Runtype.Core): string => {
@@ -107,11 +114,7 @@ const show =
 							: "symbol" // TODO: <https://github.com/microsoft/TypeScript/issues/35909>
 						: "symbol"
 				case "literal":
-					return typeof runtype.value === "bigint"
-						? globalThis.String(runtype.value) + "n"
-						: typeof runtype.value === "string"
-							? quoteWithDoubleQuote(runtype.value)
-							: globalThis.String(runtype.value)
+					return showLiteral(runtype.value)
 
 				// Complex types
 				case "template": {
@@ -196,3 +199,5 @@ const show =
 	}
 
 export default show(false, new Set<Runtype.Core>())
+// eslint-disable-next-line import/no-named-export, sort-exports/sort-exports
+export { showLiteral }
