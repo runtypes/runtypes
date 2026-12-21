@@ -424,6 +424,29 @@ You must be aware of the difference between `Object({ x: Union(String, Undefined
 
 It's strongly discouraged to disable [`"exactOptionalPropertyTypes"`](https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes) in the tsconfig; if you do so, the correspondence between runtypes and the inferred static types will be lost. We can't respect tsconfig at runtime, so `runtypes` always conform to the behavior `"exactOptionalPropertyTypes": true`, in favor of the expressiveness.
 
+Use `.required()` to reuse an optional field in a schema that requires it. This returns the original runtype and drops any default.
+
+```ts
+const Draft = Object({ title: String.nullable().optional() })
+const Submitted = Draft.extend({ title: Draft.fields.title.required() })
+// Submitted requires title, but still accepts null.
+const Published = Draft.extend({ title: Draft.fields.title.required().nonNull() })
+// Published requires a string.
+```
+
+## Removing union alternatives
+
+`.nonNull()` is shorthand for `.exclude(Null)`. Both return a new `Union`, even when only one alternative remains.
+
+```ts
+const Value = Union(String, Number, Null)
+const Text = Value.exclude(Number).nonNull() // Union(String)
+```
+
+`.exclude()` removes all matching direct alternatives, comparing literals by value and other runtypes by reference. Nested unions and other alternatives that accept `null` (such as `Unknown`) remain intact.
+
+Reuse the exact runtype from the union. TypeScript compares types structurally, so it can infer that two distinct instances with the same type were both removed even when one remains at runtime.
+
 ## Exact object validation
 
 `Object` has a modifier to perform exact object validation: `.exact()`.

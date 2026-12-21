@@ -1,3 +1,4 @@
+import Literal from "./Literal.ts"
 import Runtype, { type Parsed, type Static } from "./Runtype.ts"
 import Spread from "./Spread.ts"
 import type Failure from "./result/Failure.ts"
@@ -6,6 +7,7 @@ import FAILURE from "./utils-internal/FAILURE.ts"
 import type HasSymbolIterator from "./utils-internal/HasSymbolIterator.ts"
 import SUCCESS from "./utils-internal/SUCCESS.ts"
 import defineIntrinsics from "./utils-internal/defineIntrinsics.ts"
+import sameValueZero from "./utils-internal/sameValueZero.ts"
 
 /**
  * Validates that a value fulfills one of the given runtypes.
@@ -29,7 +31,30 @@ interface Union<R extends readonly Runtype.Core[] = readonly Runtype.Core[]>
 			: never
 		: never
 	match: Match<R>
+	/** Removes matching direct alternatives by reference, or by value for literals. */
+	exclude<E extends Runtype.Core>(excluded: E): Union<Without<R, E>>
+	/** Shorthand for `.exclude(Null)`. */
+	nonNull(): Union<Without<R, Literal<null>>>
 }
+
+type Without<R extends readonly Runtype.Core[], E> = R extends readonly [
+	infer H extends Runtype.Core,
+	...infer T extends Runtype.Core[],
+]
+	? [H, E] extends [E, H]
+		? Without<T, E>
+		: [H, ...Without<T, E>]
+	: R extends readonly []
+		? []
+		: R[number][]
+
+const sameAlternative = (a: Runtype.Core, b: Runtype.Core) =>
+	a === b ||
+	(a.tag === "literal" &&
+		b.tag === "literal" &&
+		"value" in a &&
+		"value" in b &&
+		sameValueZero(a.value, b.value))
 
 type Match<R extends readonly Runtype.Core[]> = <C extends Cases<R>>(
 	...cases: C
@@ -76,10 +101,16 @@ const Union = <R extends readonly Runtype.Core[]>(...alternatives: R): Union<R> 
 			return FAILURE.TYPE_INCORRECT({ expected, received, details })
 		},
 		Spread.asSpreadable(base),
-	).with(self =>
-		defineIntrinsics(
+	).with(self => {
+		const exclude = <E extends Runtype.Core>(excluded: E) => {
+			const remaining = self.alternatives.filter(r => !sameAlternative(excluded, r))
+			return Union(...(remaining as Without<R, E>))
+		}
+		return defineIntrinsics(
 			{},
 			{
+				exclude,
+				nonNull: () => exclude(Literal(null)),
 				match: ((...cases) =>
 					value => {
 						for (let i = 0; i < self.alternatives.length; i++) {
@@ -91,8 +122,8 @@ const Union = <R extends readonly Runtype.Core[]>(...alternatives: R): Union<R> 
 						throw new Error("No alternatives were matched")
 					}) satisfies Match<R>,
 			},
-		),
-	)
+		)
+	})
 }
 
 export default Union

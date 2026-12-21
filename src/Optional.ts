@@ -1,4 +1,5 @@
 import type Runtype from "./Runtype.ts"
+import defineIntrinsics from "./utils-internal/defineIntrinsics.ts"
 
 /**
  * A pseudo-runtype that is only usable in the context of `Object` properties. This works as the runtime counterpart of optional properties.
@@ -10,8 +11,11 @@ import type Runtype from "./Runtype.ts"
  */
 interface Optional<R extends Runtype.Core = Runtype.Core, D = any> {
 	tag: "optional"
+	/** @deprecated Use `.required()` to unwrap the property. */
 	underlying: R
 	default?: D
+	/** Returns the original runtype, discarding any default. */
+	required(): R
 }
 
 const Optional: {
@@ -19,11 +23,15 @@ const Optional: {
 	<R extends Runtype.Core, D>(underlying: R, defaultValue: D): Optional<R, D>
 	isOptional: (runtype: Runtype.Core | Optional) => runtype is Optional
 } = Object.assign(
-	(<R extends Runtype.Core, D>(...args: [underlying: R, defaultValue?: D]): Optional<R, D> => ({
-		tag: "optional",
-		underlying: args[0],
-		...(args.length === 2 ? { default: args[1] } : {}),
-	})) as any,
+	(<R extends Runtype.Core, D>(...args: [underlying: R, defaultValue?: D]): Optional<R, D> =>
+		defineIntrinsics(
+			{
+				tag: "optional",
+				underlying: args[0],
+				...(args.length === 2 ? { default: args[1] } : {}),
+			},
+			{ required: () => args[0] },
+		)) as any,
 	{
 		isOptional: (runtype: Runtype.Core | Optional): runtype is Optional =>
 			runtype.tag === "optional",
