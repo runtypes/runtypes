@@ -318,7 +318,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	 */
 	withConstraint<Y extends X, E extends never = never>(
 		constraint: (x: X) => boolean | string,
-	): Combinator<E, Constraint<this, Y>, "underlying">
+	): Combinator<E, Constraint<this, NoInfer<Y>>, "underlying">
 	withConstraint<Y extends X>(constraint: (x: X) => boolean | string) {
 		return Constraint(this, (x: X): asserts x is Y => {
 			const message = constraint(x)
