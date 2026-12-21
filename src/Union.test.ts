@@ -2,6 +2,7 @@ import Boolean from "./Boolean.ts"
 import InstanceOf from "./InstanceOf.ts"
 import Intersect from "./Intersect.ts"
 import Literal from "./Literal.ts"
+import Null from "./Null.ts"
 import Number from "./Number.ts"
 import Object from "./Object.ts"
 import { type Static } from "./Runtype.ts"
@@ -13,6 +14,45 @@ import ValidationError from "./result/ValidationError.ts"
 import { assertEquals, assertInstanceOf, assertObjectMatch, assertThrows } from "@std/assert"
 
 Deno.test("union", async t => {
+	await t.step("exclude preserves the order and parsers of remaining alternatives", () => {
+		const Id = String.withParser(parseInt)
+		const Base = Union(Number, Id, Number, Boolean)
+		const Filtered = Base.exclude(Number)
+		const alternatives: [typeof Id, typeof Boolean] = Filtered.alternatives
+		assertEquals(alternatives, [Id, Boolean])
+		assertEquals(Base.guard(42), true)
+		assertEquals(Filtered.guard<unknown>(42), false)
+		assertEquals(
+			Filtered.match(
+				n => n + 1,
+				b => !b,
+			)("42"),
+			43,
+		)
+	})
+
+	await t.step("exclude compares literals by value", () => {
+		const Values = Union(Literal("a"), Literal("b"), Literal("a"))
+		const Remaining = Values.exclude(Literal("a"))
+		const b: "b" = Remaining.check("b")
+		assertEquals(b, "b")
+		assertEquals(Remaining.guard<unknown>("a"), false)
+		assertEquals(Union(Literal(NaN)).exclude(Literal(NaN)).alternatives, [])
+	})
+
+	await t.step("nonNull removes direct null literals and preserves undefined", () => {
+		const Base = String.nullable()
+		const NonNull = Base.nonNull()
+		const value: string = NonNull.check("ok")
+		assertEquals(value, "ok")
+		assertEquals(NonNull.guard<unknown>(null), false)
+		assertEquals(Base.exclude(Null).guard<unknown>(null), false)
+		assertEquals(Base.guard(null), true)
+		assertEquals(String.nullishable().nonNull().guard(undefined), true)
+		assertEquals(Union(Base, Null).nonNull().guard(null), true)
+		assertEquals(Union(Null, Literal(null)).nonNull().alternatives, [])
+	})
+
 	await t.step("mapped literals", async t => {
 		await t.step("works with its static types", async t => {
 			const values = ["Unknown", "Online", "Offline"] as const
