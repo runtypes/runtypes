@@ -2,7 +2,6 @@ import Never from "./Never.ts"
 import Optional from "./Optional.ts"
 import Runtype, { type Parsed, type Static } from "./Runtype.ts"
 import type Failure from "./result/Failure.ts"
-import type Result from "./result/Result.ts"
 import FAILURE from "./utils-internal/FAILURE.ts"
 import SUCCESS from "./utils-internal/SUCCESS.ts"
 import copyProperties from "./utils-internal/copyProperties.ts"
@@ -169,77 +168,51 @@ const Object = <O extends Object.Fields>(fields: O): Object<O> => {
 			if (keysOfFields.length !== 0 && typeof x !== "object")
 				return FAILURE.TYPE_INCORRECT({ expected, received: x })
 
-			const keys = [...new Set([...keysOfFields, ...enumerableKeysOf(x)])]
-			const results: globalThis.Record<PropertyKey, Result<unknown>> = {}
+			const keys = expected.isExact
+				? new Set([...keysOfFields, ...enumerableKeysOf(x)])
+				: keysOfFields
+			let details: Failure.Details | undefined
 			const memoParsed = memoParsedInherited ?? new WeakMap()
 			const parsed = (() => {
-				if (isObject(x)) {
-					const memo = memoParsed.get(x) ?? new Map()
-					memoParsed.set(x, memo)
-					const parsed = memo.get(memoParsedKey) ?? {}
-					memo.set(memoParsedKey, parsed)
-					return parsed
-				} else {
-					return {}
-				}
+				if (!parsing) return undefined
+				if (!isObject(x)) return {}
+				const memo = memoParsed.get(x) ?? new Map()
+				memoParsed.set(x, memo)
+				const parsed = memo.get(memoParsedKey) ?? {}
+				memo.set(memoParsedKey, parsed)
+				return parsed
 			})()
 			for (const key of keys) {
-				const fieldsHasKey = hasEnumerableOwn(key, expected.fields)
-				const xHasKey = hasEnumerableOwn(key, x)
-				if (fieldsHasKey) {
-					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-					const runtype = expected.fields[key]!
-					if (xHasKey) {
-						const received = x[key]
-						if (Optional.isOptional(runtype)) {
-							defineProperty(
-								results,
-								key,
-								innerValidate({ expected: runtype.underlying, received, parsing, memoParsed }),
-							)
-						} else {
-							defineProperty(
-								results,
-								key,
-								innerValidate({ expected: runtype, received, parsing, memoParsed }),
-							)
-						}
-						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-						if (results[key]!.success) defineProperty(parsed, key, results[key]!.value)
-					} else {
-						if (Optional.isOptional(runtype)) {
-							if ("default" in runtype) {
-								defineProperty(results, key, SUCCESS(runtype.default))
-								defineProperty(parsed, key, runtype.default)
-							} else {
-								defineProperty(results, key, SUCCESS(undefined))
-							}
-						} else {
-							defineProperty(results, key, FAILURE.PROPERTY_MISSING({ expected: runtype }))
-						}
-					}
-				} else if (xHasKey) {
+				if (!hasEnumerableOwn(key, expected.fields)) {
+					if (hasEnumerableOwn(key, x))
+						defineProperty(
+							(details ??= {}),
+							key,
+							FAILURE.PROPERTY_PRESENT({ expected: Never, received: x[key] }),
+						)
+					continue
+				}
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+				const runtype = expected.fields[key]!
+				if (hasEnumerableOwn(key, x)) {
 					const received = x[key]
-					if (expected.isExact) {
-						defineProperty(results, key, FAILURE.PROPERTY_PRESENT({ expected: Never, received }))
-					} else {
-						defineProperty(results, key, SUCCESS(received))
-					}
+					const result = innerValidate({
+						expected: Optional.isOptional(runtype) ? runtype.underlying : runtype,
+						received,
+						parsing,
+						memoParsed,
+					})
+					if (!result.success) defineProperty((details ??= {}), key, result)
+					else if (parsed) defineProperty(parsed, key, result.value)
+				} else if (Optional.isOptional(runtype)) {
+					if (parsed && "default" in runtype) defineProperty(parsed, key, runtype.default)
 				} else {
-					throw new Error("impossible")
+					defineProperty((details ??= {}), key, FAILURE.PROPERTY_MISSING({ expected: runtype }))
 				}
 			}
 
-			const details: Failure.Details = {}
-			for (const key of keys) {
-				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-				const result = results[key]!
-				if (!result.success) defineProperty(details, key, result)
-			}
-
-			if (enumerableKeysOf(details).length !== 0)
-				return FAILURE.CONTENT_INCORRECT({ expected, received: x, details })
-			else return SUCCESS(parsing ? (parsed as ObjectParsed<O>) : (x as ObjectStatic<O>))
+			if (details) return FAILURE.CONTENT_INCORRECT({ expected, received: x, details })
+			return SUCCESS(parsing ? (parsed as ObjectParsed<O>) : (x as ObjectStatic<O>))
 		},
 		{ tag: "object", fields, isExact: false } as Runtype.Base<Object<O>>,
 	).with(self =>
