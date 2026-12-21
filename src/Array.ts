@@ -1,12 +1,9 @@
 import Runtype, { type Parsed, type Static } from "./Runtype.ts"
 import Spread from "./Spread.ts"
 import type Failure from "./result/Failure.ts"
-import type Result from "./result/Result.ts"
-import type Success from "./result/Success.ts"
 import FAILURE from "./utils-internal/FAILURE.ts"
 import SUCCESS from "./utils-internal/SUCCESS.ts"
 import defineIntrinsics from "./utils-internal/defineIntrinsics.ts"
-import enumerableKeysOf from "./utils-internal/enumerableKeysOf.ts"
 import isNumberLikeKey from "./utils-internal/isNumberLikeKey.ts"
 
 /**
@@ -43,23 +40,16 @@ const Array = <R extends Runtype.Core>(element: R): Array<R> => {
 	return Runtype.create<Array<R>>(({ received, innerValidate, expected, parsing }) => {
 		if (!globalThis.Array.isArray(received)) return FAILURE.TYPE_INCORRECT({ expected, received })
 
-		const keys = enumerableKeysOf(received).filter(isNumberLikeKey)
-		const results: Result<unknown>[] = keys.map(key =>
-			innerValidate({ expected: element, received: received[key], parsing }),
-		)
-		const details: globalThis.Record<number, Failure> = {}
-		for (let index = 0; index < keys.length; index++) {
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			const key = keys[index]!
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			const result = results[index]!
-			if (!result.success) details[key] = result
+		const keys = globalThis.Object.keys(received).filter(isNumberLikeKey)
+		const parsed: Parsed<R>[] | undefined = parsing ? [] : undefined
+		let details: Failure.Details | undefined
+		for (const key of keys) {
+			const result = innerValidate({ expected: element, received: received[key], parsing })
+			if (result.success) parsed?.push(result.value as Parsed<R>)
+			else (details ??= {})[key] = result
 		}
-
-		if (enumerableKeysOf(details).length !== 0)
-			return FAILURE.CONTENT_INCORRECT({ expected, received, details })
-		else
-			return SUCCESS(parsing ? (results as Success<any>[]).map(result => result.value) : received)
+		if (details) return FAILURE.CONTENT_INCORRECT({ expected, received, details })
+		return SUCCESS(parsed ?? received)
 	}, Spread.asSpreadable(base)).with(self => defineIntrinsics({}, { asReadonly: () => self }))
 }
 

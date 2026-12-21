@@ -4,9 +4,27 @@ import Object from "./Object.ts"
 import String from "./String.ts"
 import Failcode from "./result/Failcode.ts"
 import ValidationError from "./result/ValidationError.ts"
-import { assert, assertInstanceOf, assertObjectMatch, assertThrows } from "@std/assert"
+import {
+	assertEquals,
+	assert,
+	assertInstanceOf,
+	assertObjectMatch,
+	assertThrows,
+} from "@std/assert"
 
 Deno.test("Array", async t => {
+	await t.step("parses sparse elements in order and reports original indices", () => {
+		const R = Array(Number.withParser(n => n + 1))
+		const values: unknown[] = []
+		values[2] = 10
+		values[5] = 20
+		globalThis.Object.defineProperty(values, "3", { value: "hidden" })
+		assertEquals(R.parse(values), [11, 21])
+		values[2] = values[5] = "bad"
+		const result = R.inspect(values)
+		assert(!result.success && result.code === Failcode.CONTENT_INCORRECT)
+		assertEquals(globalThis.Object.keys(result.details), ["2", "5"])
+	})
 	await t.step("guard", async t => {
 		const R = Array(Number)
 		assert(R.guard([42]))
