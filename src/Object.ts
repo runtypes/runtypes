@@ -81,7 +81,7 @@ type Utilities<O extends Object.Fields> = {
 		[K in keyof O]: O[K] extends Optional
 			? O[K]
 			: O[K] extends Runtype.Core
-				? Optional<O[K]>
+				? Optional<O[K], never>
 				: never
 	}>
 	asReadonly(): Object.Readonly<O>
