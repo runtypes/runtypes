@@ -1,9 +1,23 @@
 import Literal from "./Literal.ts"
 import Failcode from "./result/Failcode.ts"
 import ValidationError from "./result/ValidationError.ts"
-import { assert, assertInstanceOf, assertObjectMatch, assertThrows } from "@std/assert"
+import {
+	assertEquals,
+	assert,
+	assertInstanceOf,
+	assertObjectMatch,
+	assertThrows,
+} from "@std/assert"
 
 Deno.test("Literal", async t => {
+	await t.step("formats received literals in mismatch messages", () => {
+		const string = Literal("debug").inspect('a"b')
+		assert(!string.success)
+		assertEquals(string.message, 'Expected "debug", but was "a\\"b"')
+		const bigint = Literal(1n).inspect(2n)
+		assert(!bigint.success)
+		assertEquals(bigint.message, "Expected 1n, but was 2n")
+	})
 	await t.step("validates `BigInt(0)`", async t => {
 		assert(Literal(BigInt(0)).guard(BigInt(0)))
 	})
