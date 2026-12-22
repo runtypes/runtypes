@@ -10,6 +10,20 @@ Safely bring untyped data into the fold.
 
 Runtypes allow you to take values about which you have no assurances and check that they conform to some type `A`. This is done by means of composable type validators of primitives, literals, arrays, tuples, objects, unions, intersections and more.
 
+## TypeScript compatibility
+
+The following versions are useful starting points when choosing a Runtypes release for an existing TypeScript project. The compiler version is the one pinned in the release's `package.json`, and a basic consumer using `Static` and `check` was verified with that version in strict mode.
+
+| Runtypes release | TypeScript version |
+| ---------------- | ------------------ |
+| 6.6.0–6.7.0      | 4.5.2              |
+| 7.0.0–7.0.2      | 5.6.2              |
+| 7.0.4–7.0.5      | 5.6.2              |
+
+Runtypes 7.0.5 was also verified with TypeScript 5.4.5, 5.5.4 and 5.9.3. It reports declaration errors with TypeScript 5.3.3. Runtypes 7.0.3 has a type predicate declaration error with TypeScript 5.6.2 that was fixed in 7.0.4, so use 7.0.4 or later when upgrading to version 7.
+
+For other releases, check the TypeScript development dependency in the `package.json` at the corresponding [Git tag](https://github.com/runtypes/runtypes/tags). Use these tested combinations as a baseline and verify your project with its own TypeScript version.
+
 ## Example
 
 Suppose you have objects which represent asteroids, planets, ships and crew members. In TypeScript, you might write their types like so:
