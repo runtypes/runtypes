@@ -41,8 +41,7 @@ const showStringified =
 	}
 
 /**
- * Return the display string which is to be embedded into the display string of
- * the surrounding template literal type, e.g.
+ * Return the display string which is to be embedded into the display string of the surrounding template literal type, e.g.
  *
  * - `Number` -> `${number}`
  * - `String` -> `${string}`
