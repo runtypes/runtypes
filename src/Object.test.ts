@@ -382,7 +382,7 @@ Deno.test("Object", async t => {
 		})
 	})
 
-	// **TODO** Check how `parse` behaves when the value runtype is `Never` or `Optional`.
+	// TODO: check behavior of parse when value runtype is never or optional
 
 	await t.step("should be immune to prototype pollution", async t => {
 		const Sanity = Object({ ["__proto__"]: Never.optional() })

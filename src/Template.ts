@@ -383,7 +383,7 @@ const reviveValidate =
 			const reviver = revivers
 			const validated = innerValidate({ expected, received: reviver(received), parsing })
 			if (!validated.success && validated.code === "VALUE_INCORRECT" && expected.tag === "literal")
-				// **TODO** Refactor this temporary fix for displaying the original value in the message.
+				// TODO: Temporary fix to show unrevived value in message; needs refactor
 				return FAILURE.VALUE_INCORRECT({ expected, received })
 			return validated
 		}

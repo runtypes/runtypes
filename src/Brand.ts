@@ -21,7 +21,8 @@ type RuntypeBrand<B extends string> = {
  */
 interface Brand<B extends string = string, R extends Runtype.Core = Runtype.Core>
 	extends Runtype<
-		// **TODO** Replace this with a [nominal type](https://github.com/microsoft/TypeScript/pull/33038) once available.
+		// TODO: replace it by nominal type when it has been released
+		// https://github.com/microsoft/TypeScript/pull/33038
 		Static<R> & RuntypeBrand<B>,
 		Parsed<R> & RuntypeBrand<B>
 	> {
