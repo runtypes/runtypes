@@ -329,7 +329,8 @@ Template(
 	Intersect(
 		Number.withConstraint(n => n === 42),
 		String.withConstraint(s => s.length === 2),
-		// `Number` in `Template` accepts representations such as `"0x2A"`, so constrain the string length to accept only `"42"`.
+		// `Number` in `Template` accepts representations such as `"0x2A"`.
+		// Constrain the string length to accept only `"42"`.
 	),
 )
 ```
