@@ -1,4 +1,4 @@
-// Inspired by https://github.com/Microsoft/TypeScript/issues/165#issuecomment-342989523
+// Inspired by <https://github.com/Microsoft/TypeScript/issues/165#issuecomment-342989523>
 
 import { match, Object, Number, Union, when } from "../../src/index.ts"
 

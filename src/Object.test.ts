@@ -162,7 +162,7 @@ Deno.test("Object", async t => {
 		const O = Object({ optional: String.optional() })
 		assert(O.guard({ optional: "optional" }))
 		assert(O.guard({}))
-		// @ts-expect-error: a present optional string cannot be undefined
+		// @ts-expect-error: a present optional string cannot be `undefined`
 		assert(!O.guard({ optional: undefined }))
 	})
 
@@ -170,13 +170,13 @@ Deno.test("Object", async t => {
 		const schema = Object({ optional: String.optional() })
 		const O: typeof schema = schema
 		const input = { optional: undefined }
-		// @ts-expect-error: an optional string cannot be present as undefined
+		// @ts-expect-error: an optional string cannot be present as `undefined`
 		assert(!O.guard(input))
-		// @ts-expect-error: an optional string cannot be present as undefined
+		// @ts-expect-error: an optional string cannot be present as `undefined`
 		assertThrows(() => O.check(input))
-		// @ts-expect-error: an optional string cannot be present as undefined
+		// @ts-expect-error: an optional string cannot be present as `undefined`
 		assertThrows(() => O.assert(input))
-		// @ts-expect-error: an optional string cannot be present as undefined
+		// @ts-expect-error: an optional string cannot be present as `undefined`
 		assertThrows(() => O.parse(input))
 
 		assert(O.guard({}))

@@ -12,10 +12,10 @@ import {
 } from "../../src/index.ts"
 
 const NonNegative = Number.withConstraint(n => n >= 0)
-type NonNegative = Static<typeof NonNegative> // = number
+type NonNegative = Static<typeof NonNegative> // = `number`
 
 const Vector = Tuple(Number, Number, Number)
-type Vector = Static<typeof Vector> // = [number, number, number]
+type Vector = Static<typeof Vector> // = `[number, number, number]`
 
 const Asteroid = Object({
 	type: Literal("asteroid"),
@@ -44,7 +44,7 @@ type Planet = Static<typeof Planet> /* = {
 }*/
 
 const Rank = Union(Literal("captain"), Literal("first mate"), Literal("officer"), Literal("ensign"))
-type Rank = Static<typeof Rank> // = 'captain' | 'first mate' | 'officer' | 'ensign'
+type Rank = Static<typeof Rank> // = `'captain' | 'first mate' | 'officer' | 'ensign'`
 
 const CrewMember = Object({
 	name: String,
@@ -75,10 +75,10 @@ type Ship = Static<typeof Ship> /* = {
 }*/
 
 const Fleet = Record(Number, Ship)
-type Fleet = Static<typeof Fleet> // = { [_: number]: Ship }
+type Fleet = Static<typeof Fleet> // = `{ [_: number]: Ship }`
 
 const SpaceObject = Union(Asteroid, Planet, Ship)
-type SpaceObject = Static<typeof SpaceObject> // = Asteroid | Planet | Ship
+type SpaceObject = Static<typeof SpaceObject> // = `Asteroid | Planet | Ship`
 
 const isHabitable = SpaceObject.match(
 	asteroid => false,

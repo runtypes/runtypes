@@ -161,7 +161,7 @@ const runtypeNames = globalThis.Object.keys(runtypes) as RuntypeName[]
 
 class Foo {
 	x!: "blah"
-} // Should not be recognized as a Record
+} // Should not be recognized as a `Record`
 
 const testValues: { value: unknown; passes: RuntypeName[] }[] = [
 	{ value: undefined, passes: ["Undefined", "Void", "Nullish"] },
@@ -422,7 +422,7 @@ Deno.test("change static type with Constraint", async t => {
 	await t.step("change static type", async t => {
 		const value = new SomeClassV1(42)
 		const result = test(value)
-		// confirm that await t.step's really a SomeClassV1, even though await t.step's type-cast to SomeClassV2
+		// confirm that `result` is really a `SomeClassV1`, even though its static type is `SomeClassV2`
 		assert(result instanceof SomeClassV1 === true)
 		assert(result.n === 42)
 	})

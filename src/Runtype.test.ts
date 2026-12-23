@@ -31,12 +31,12 @@ Deno.test("Runtype", async t => {
 
 		// @ts-expect-error: the bound method still validates strings
 		r.nullable = String.nullable
-		// @ts-expect-error: the left alternative would still be String
+		// @ts-expect-error: the left alternative would still be `String`
 		r.or = String.or
-		// @ts-expect-error: optional would wrap String instead of Number
+		// @ts-expect-error: `optional` would wrap `String` instead of `Number`
 		r.optional = String.optional
 		const parsed = String.withParser(s => s)
-		// @ts-expect-error: a Parser and String have different tags even with identical value types
+		// @ts-expect-error: a `Parser` and `String` have different tags even with identical value types
 		parsed.nullable = String.nullable
 		// @ts-expect-error: an explicit receiver cannot replace the bound one
 		String.nullable<typeof Number>()
