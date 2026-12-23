@@ -48,8 +48,7 @@ await Deno.writeTextFile(
 	objectCjs.replace(/^Object\.defineProperty/m, "globalThis.Object.defineProperty"),
 )
 
-// Type-only modules have no runtime exports. A lone __esModule marker makes
-// Are the Types Wrong? expect a runtime default export for their default type.
+// Type-only modules have no runtime exports. A lone `__esModule` marker makes *Are the Types Wrong?* expect a runtime default export for their default type.
 for (const { name } of entryPoints) {
 	const path = join("build/script", name + ".js")
 	const script = await Deno.readTextFile(path)

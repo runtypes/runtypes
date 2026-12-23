@@ -150,7 +150,7 @@ const isSpread = (component: Runtype.Core | Spread): component is Spread =>
 const Tuple = <R extends readonly (Runtype.Core | Spread)[]>(...components: R): Tuple<R> => {
 	const base = {
 		tag: "tuple",
-		// TODO: unuse getter
+		// **TODO** Remove the getter.
 		get components() {
 			// Flatten `Spread<Tuple>`.
 			const componentsFlattened: (Runtype.Core | Spread)[] = [...components]

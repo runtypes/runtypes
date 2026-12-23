@@ -111,7 +111,7 @@ const SpaceObject = Union(Asteroid, Planet, Ship)
 Now if we are given a putative `SpaceObject` we can validate it like so:
 
 ```ts
-// spaceObject: SpaceObject
+// `spaceObject: SpaceObject`
 const spaceObject = SpaceObject.check(value)
 ```
 
@@ -206,9 +206,9 @@ Runtypes provide a guard function as the `guard` method:
 ```ts
 const disembark = (value: unknown) => {
 	if (SpaceObject.guard(value)) {
-		// value: SpaceObject
+		// `value: SpaceObject`
 		if (value.type === "ship") {
-			// value: Ship
+			// `value: Ship`
 			value.crew = []
 		}
 	}
@@ -223,9 +223,9 @@ Runtypes provide an assertion function as the `assert` method:
 const disembark = (value: unknown) => {
 	try {
 		SpaceObject.assert(value)
-		// value: SpaceObject
+		// `value: SpaceObject`
 		if (value.type === "ship") {
-			// value: Ship
+			// `value: Ship`
 			value.crew = []
 		}
 	} catch (error) {}
@@ -240,14 +240,14 @@ Beyond mere type checking, we can add arbitrary runtime constraints to a `Runtyp
 
 ```ts
 const PositiveNumber = Number.withConstraint(n => n > 0)
-PositiveNumber.check(-3) // Throws error: Failed constraint check
+PositiveNumber.check(-3) // Throws error: `Failed constraint check`
 ```
 
 You can provide more descriptive error messages for failed constraints by returning a string instead of `false`:
 
 ```ts
 const PositiveNumber = Number.withConstraint(n => n > 0 || `${n} is not positive`)
-PositiveNumber.check(-3) // Throws error: -3 is not positive
+PositiveNumber.check(-3) // Throws error: `-3 is not positive`
 ```
 
 ### Narrowing the static type
@@ -257,16 +257,16 @@ Constraint checking narrows down the original type to a subtype of it. This shou
 ```typescript
 const TheAnswer = Literal(42)
 const WithConstraint = Number.withConstraint<42>(TheAnswer.guard)
-type WithConstraint = Static<typeof WithConstraint> // 42
+type WithConstraint = Static<typeof WithConstraint> // `42`
 ```
 
 Alternatively, you can directly wire up the TypeScript's own facility to narrow down types: guard functions and assertion functions. There're corresponding methods on a runtype, so choose the most concise one:
 
 ```typescript
 const WithGuard = Number.withGuard(TheAnswer.guard)
-type WithGuard = Static<typeof WithGuard> // 42
+type WithGuard = Static<typeof WithGuard> // `42`
 const WithAssertion = Number.withAssertion(TheAnswer.assert)
-type WithAssertion = Static<typeof WithAssertion> // 42
+type WithAssertion = Static<typeof WithAssertion> // `42`
 ```
 
 If you want to provide custom error messages while narrowing static types, you can throw `string` or `Error` from a constraint, guard, or assertion function. Actually, returning a string from a function passed to `withConstraint` is supported by this exception handling internally.
@@ -296,7 +296,7 @@ const T = Template`foo${Literal("bar")}baz`
 But then the type inference won't work:
 
 ```ts
-type T = Static<typeof T> // string
+type T = Static<typeof T> // `string`
 ```
 
 Because TS doesn't provide the exact string literal type information (`["foo", "baz"]` in this case) to the underlying function. See the issue [microsoft/TypeScript#33304](https://github.com/microsoft/TypeScript/issues/33304), especially this comment [microsoft/TypeScript#33304 (comment)](https://github.com/microsoft/TypeScript/issues/33304#issuecomment-697977783) we hope to be implemented.
@@ -305,14 +305,14 @@ If you want the type inference rather than the tagged syntax, you have to manual
 
 ```ts
 const T = Template(["foo", "baz"] as const, Literal("bar"))
-type T = Static<typeof T> // "foobarbaz"
+type T = Static<typeof T> // `"foobarbaz"`
 ```
 
 As a convenient solution for this, it also supports another style of passing arguments:
 
 ```ts
 const T = Template("foo", Literal("bar"), "baz")
-type T = Static<typeof T> // "foobarbaz"
+type T = Static<typeof T> // `"foobarbaz"`
 ```
 
 You can pass various things to the `Template` constructor, as long as they are assignable to `string | number | bigint | boolean | null | undefined` and the corresponding `Runtype`s:
@@ -329,8 +329,7 @@ Template(
 	Intersect(
 		Number.withConstraint(n => n === 42),
 		String.withConstraint(s => s.length === 2),
-		// `Number`s in `Template` accept alternative representations like `"0x2A"`,
-		// thus we have to constraint the length of string, to accept only `"42"`
+		// `Number` in `Template` accepts representations such as `"0x2A"`, so constrain the string length to accept only `"42"`.
 	),
 )
 ```
@@ -344,7 +343,7 @@ A `Template` internally constructs a `RegExp` to parse strings. This can lead to
 ```ts
 const UpperCaseString = String.withConstraint(s => s === s.toUpperCase())
 const LowerCaseString = String.withConstraint(s => s === s.toLowerCase())
-Template(UpperCaseString, LowerCaseString) // DON'T DO THIS!
+Template(UpperCaseString, LowerCaseString) // **Do not do this!**
 ```
 
 The only thing we can do for parsing such strings correctly is brute-forcing every single possible combination until it fulfills all the constraints, which must be hardly done. Actually `Template` treats `String` runtypes as the simplest `RegExp` pattern `.*` and the “greedy” strategy is always used, that is, the above runtype won't work expectedly because the entire pattern is just `^(.*)(.*)$` and the first `.*` always wins. You have to avoid using `Constraint` this way, and instead manually parse it using a single `Constraint` which covers the entire string.
@@ -355,10 +354,10 @@ You can spread a `Tuple` or an `Array` within arguments of `Tuple`.
 
 ```typescript
 const T = Tuple(Literal(0), ...Tuple(Literal(1), Literal(2)), Literal(3))
-type T = Static<typeof T> // [0, 1, 2, 3]
+type T = Static<typeof T> // `[0, 1, 2, 3]`
 
 const U = Tuple(Literal(0), ...Array(Literal(1)), Literal(2))
-type U = Static<typeof U> // [0, ...1[], 2]
+type U = Static<typeof U> // `[0, ...1[], 2]`
 ```
 
 Component runtypes are expectedly inferred like this:
@@ -439,9 +438,9 @@ Use `.required()` to reuse an optional field in a schema that requires it. This 
 ```ts
 const Draft = Object({ title: String.nullable().optional() })
 const Submitted = Draft.extend({ title: Draft.fields.title.required() })
-// Submitted requires title, but still accepts null.
+// `Submitted` requires `title` but still accepts `null`.
 const Published = Draft.extend({ title: Draft.fields.title.required().nonNull() })
-// Published requires a string.
+// `Published` requires a `string`.
 ```
 
 ## Removing union alternatives
@@ -450,7 +449,7 @@ const Published = Draft.extend({ title: Draft.fields.title.required().nonNull() 
 
 ```ts
 const Value = Union(String, Number, Null)
-const Text = Value.exclude(Number).nonNull() // Union(String)
+const Text = Value.exclude(Number).nonNull() // `Union(String)`
 ```
 
 `.exclude()` removes all matching direct alternatives, comparing literals by value and other runtypes by reference. Nested unions and other alternatives that accept `null` (such as `Unknown`) remain intact.
@@ -463,8 +462,8 @@ Reuse the exact runtype from the union. TypeScript compares types structurally, 
 
 ```typescript
 const O = Object({ x: Number }).exact()
-O.guard({ x: 42 }) // true
-O.guard({ x: 42, y: 24 }) // false
+O.guard({ x: 42 }) // `true`
+O.guard({ x: 42, y: 24 }) // `false`
 ```
 
 Note that [TypeScript doesn't have exact types](https://github.com/microsoft/TypeScript/issues/12936) at the moment, so it's recommended to wrap your exact `Object` runtype within a `Brand` to at least prevent the unexpected behavior of the inferred static type:
@@ -493,8 +492,8 @@ Every runtype has the `withParser` and `parse` methods that offer the functional
 
 ```typescript
 const O = Object({ x: String.withParser(parseInt).default(42) })
-type OStatic = Static<typeof O> // { x: string }
-type OParsed = Parsed<typeof O> // { x: number }
+type OStatic = Static<typeof O> // `{ x: string }`
+type OParsed = Parsed<typeof O> // `{ x: number }`
 O.parse({ x: "42" }).x === 42
 ```
 
@@ -557,8 +556,8 @@ const B = Object({ n: String.withParser(parseInt) })
 const AB = A.and(B)
 type A = Parsed<typeof A>
 type B = Parsed<typeof B>
-type AB0 = A & B // { n: 1 } & { n: number }
-type AB1 = Parsed<typeof AB> // { n: number }
+type AB0 = A & B // `{ n: 1 } & { n: number }`
+type AB1 = Parsed<typeof AB> // `{ n: number }`
 ```
 
 ## Readonly objects and arrays
@@ -574,11 +573,11 @@ const Asteroid = Object({
 	mass: Number,
 }).asReadonly()
 type Asteroid = Static<typeof Asteroid>
-// { readonly type: 'asteroid', readonly location: Vector, readonly mass: number }
+// `{ readonly type: 'asteroid', readonly location: Vector, readonly mass: number }`
 
 const AsteroidArray = Array(Asteroid).asReadonly()
 type AsteroidArray = Static<typeof AsteroidArray>
-// readonly Asteroid[]
+// `readonly Asteroid[]`
 ```
 
 ## Helper functions for `Object`
@@ -594,10 +593,10 @@ const CrewMember = Object({
 })
 
 const Visitor = CrewMember.pick("name", "home")
-type Visitor = Static<typeof Visitor> // { name: string; home: Planet; }
+type Visitor = Static<typeof Visitor> // `{ name: string; home: Planet; }`
 
 const Background = CrewMember.omit("name")
-type Background = Static<typeof Background> // { age: number; rank: Rank; home: Planet; }
+type Background = Static<typeof Background> // `{ age: number; rank: Rank; home: Planet; }`
 ```
 
 Also you can use `.extend()` to get a new `Object` with extended fields:
@@ -607,7 +606,7 @@ const PetMember = CrewMember.extend({
 	species: String,
 })
 type PetMember = Static<typeof PetMember>
-// { name: string; age: number; rank: Rank; home: Planet; species: string; }
+// `{ name: string; age: number; rank: Rank; home: Planet; species: string; }`
 ```
 
 It is capable of reporting compile-time errors if any field is not assignable to the base runtype. You can suppress this error by using `@ts-ignore` directive or `.omit()` before, and then you'll get an incompatible version from the base `Object`.
@@ -644,7 +643,7 @@ const makeANumber = match(
 	when(String, s => s.length),
 )
 
-makeANumber(9) // = 27
+makeANumber(9) // = `27`
 ```
 
 To allow the function to be applied to anything and then handle match failures, simply use an `Unknown` case at the end:
@@ -705,9 +704,9 @@ const divide = Contract({
 	returns: Number,
 }).enforce((n, m) => n / m)
 
-divide(10, 2) // 5
+divide(10, 2) // `5`
 
-divide(10, 0) // Throws error: division by zero
+divide(10, 0) // Throws error: `division by zero`
 ```
 
 Contracts can work with `Parser` runtypes:
@@ -718,7 +717,7 @@ const contractedFunction = Contract({
 	receives: Array(ParseInt),
 	returns: Array(ParseInt),
 }).enforce((...args) => args.map(globalThis.String))
-contractedFunction("42", "24") // [42, 24]
+contractedFunction("42", "24") // `[42, 24]`
 ```
 
 ## Miscellaneous tips

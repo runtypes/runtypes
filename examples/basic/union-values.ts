@@ -12,7 +12,7 @@ const Day = Union(
 )
 
 // Extract the static type
-type Day = Static<typeof Day> // = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday'
+type Day = Static<typeof Day> // = `'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday'`
 
 // Extract enumerated literal values
 const days: Day[] = Day.alternatives.map(lit => lit.value)

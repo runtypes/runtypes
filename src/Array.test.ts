@@ -93,8 +93,7 @@ Deno.test("Array", async t => {
 	})
 
 	await t.step("sparse array", async t => {
-		// A hole is non-enumerable, so a sparse array must validate its present
-		// elements without crashing.
+		// A hole is non-enumerable, so a sparse array must validate its present elements without crashing.
 		const array: number[] = [0]
 		array[2] = 2
 		assert(Array(Number).guard(array))

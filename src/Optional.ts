@@ -6,7 +6,7 @@ import defineIntrinsics from "./utils-internal/defineIntrinsics.ts"
  *
  * ```typescript
  * const O = Object({ x: Number.optional() })
- * const O = Static<typeof O> // { x?: number }
+ * const O = Static<typeof O> // `{ x?: number }`
  * ```
  */
 interface Optional<R extends Runtype.Core = Runtype.Core, D = any> {

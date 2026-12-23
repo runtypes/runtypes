@@ -63,7 +63,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 		validate: <R extends Runtype>(
 			context: Context<R> & {
 				innerValidate: InnerValidate
-				/** Lazy copies the underlying validator, so both share this identity. */
+				/** `Lazy` copies the underlying validator, so both share this identity. */
 				memoParsedKey: object
 				memoParsed: WeakMap<object, Map<object, object>>
 			},
@@ -83,7 +83,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 		validate: (
 			context: Context<R> & {
 				innerValidate: InnerValidate
-				/** Lazy copies the underlying validator, so both share this identity. */
+				/** `Lazy` copies the underlying validator, so both share this identity. */
 				memoParsedKey: object
 				memoParsed?: WeakMap<object, Map<object, object>>
 			},
@@ -135,8 +135,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 							visited.memo(received, expected, result)
 							return result
 						} else {
-							// Recursive wrappers can differ from the Object or Record currently building
-							// their output. Use the innermost active output for those wrappers.
+							// Recursive wrappers can differ from the `Object` or `Record` currently building their output. Use the innermost active output for those wrappers.
 							const outputs = memoParsed?.get(received)
 							const parsed =
 								outputs?.get(expected[RuntypePrivate]) ?? (outputs && [...outputs.values()].pop())
@@ -244,7 +243,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	}
 
 	/**
-	 * Unions this Runtype with another.
+	 * Unions this `Runtype` with another.
 	 */
 	or<R extends Runtype.Core, E extends never = never>(
 		other: R,
@@ -254,7 +253,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	}
 
 	/**
-	 * Intersects this Runtype with another.
+	 * Intersects this `Runtype` with another.
 	 */
 	and<R extends Runtype.Core, E extends never = never>(
 		other: R,
@@ -464,10 +463,7 @@ const bindThis = (self: object, prototype: object) => {
 	globalThis.Object.defineProperties(self, descriptors)
 }
 
-// Every call instantiates E with never and returns the complete wrapper W.
-// When TypeScript compares erased generic methods, E becomes any. Compare
-// only the field containing the bound runtype in that case. This preserves
-// its identity without recursively comparing the wrapper's methods (#497).
+// Every call instantiates `E` with `never` and returns the complete wrapper `W`. When TypeScript compares erased generic methods, `E` becomes `any`. Compare only the field containing the bound runtype in that case. This preserves its identity without recursively comparing the wrapper's methods ([#497](https://github.com/runtypes/runtypes/issues/497)).
 type Combinator<E extends never, W, K extends keyof W> = [E] extends [never] ? W : Pick<W, K>
 
 type Conform<T, X> = Runtype.Core<T, X> & Conformance<T, X>
@@ -503,10 +499,7 @@ type RequiredKnownKeys<T> = {
 					: never
 }[keyof T]
 
-// Require schema properties only when they are known to be present in the input.
-// Intersect the object types directly so unresolved generic property types remain
-// possible inputs. Keep possible union branches and the behavior without exact
-// optional property types.
+// Require schema properties only when they are known to be present in the input. Intersect the object types directly so unresolved generic property types remain possible inputs. Keep possible union branches and the behavior without exact optional property types.
 type OptionalCompatible<T, U> = { value: undefined } extends { value?: never }
 	? T & U
 	: T extends object

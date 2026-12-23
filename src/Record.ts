@@ -119,7 +119,7 @@ const Record = <K extends Runtype.Core<PropertyKey>, V extends Runtype.Core>(
 				const xHasKey = hasEnumerableOwn(key, x)
 				if (xHasKey) {
 					const testKey = (key: PropertyKey): Failure | undefined => {
-						// We should provide interoperability with `number` and `string` here, as a user would expect JavaScript engines to convert numeric keys to string keys automatically. So, if the key can be interpreted as a decimal number, then test it against a `Number` OR `String` runtype.
+						// We should provide interoperability with `number` and `string` here, as a user would expect ECMAScript engines to convert numeric keys to string keys automatically. So, if the key can be interpreted as a decimal number, then test it against a `Number` OR `String` runtype.
 						if (typeof key === "number" || isNumberLikeKey(key)) {
 							const keyInterop = globalThis.Number(key)
 							const result = innerValidate({ expected: keyRuntype, received: keyInterop, parsing })

@@ -63,7 +63,7 @@ type TemplateStatic<
  * But then the type inference won't work:
  *
  * ```ts
- * type T = Static<typeof T>; // inferred as string
+ * type T = Static<typeof T>; // inferred as `string`
  * ```
  *
  * Because TS doesn't provide the exact string literal type information (`["foo", "baz"]` in this case) to the underlying function. See the issue [microsoft/TypeScript#33304](https://github.com/microsoft/TypeScript/issues/33304), especially this comment [microsoft/TypeScript#33304 (comment)](https://github.com/microsoft/TypeScript/issues/33304#issuecomment-697977783) we hope to be implemented.
@@ -72,14 +72,14 @@ type TemplateStatic<
  *
  * ```ts
  * const T = Template(['foo', 'baz'] as const, Literal('bar'));
- * type T = Static<typeof T>; // inferred as "foobarbaz"
+ * type T = Static<typeof T>; // inferred as `"foobarbaz"`
  * ```
  *
  * As a convenient solution for this, it also supports another style of passing arguments:
  *
  * ```ts
  * const T = Template('foo', Literal('bar'), 'baz');
- * type T = Static<typeof T>; // inferred as "foobarbaz"
+ * type T = Static<typeof T>; // inferred as `"foobarbaz"`
  * ```
  *
  * You can pass various things to the `Template` constructor, as long as they are assignable to `string | number | bigint | boolean | null | undefined` and the corresponding `Runtype`s:
@@ -96,8 +96,7 @@ type TemplateStatic<
  *   Intersect(
  *     Number.withConstraint(n => n === 42),
  *     String.withConstraint(s => s.length === 2),
- *     // `Number`s in `Template` accept alternative representations like `"0x2A"`,
- *     // thus we have to constraint the length of string, to accept only `"42"`
+ *     // `Number` in `Template` accepts representations such as `"0x2A"`, so constrain the string length to accept only `"42"`.
  *   ),
  * );
  * ```
@@ -341,7 +340,7 @@ const getReviversFor = (runtype: Runtype.Core): Revivers => {
 	}
 }
 
-/** Recursively map corresponding reviver and  */
+/** Recursively revive and validate the input against `expected`. */
 const reviveValidate =
 	(expected: Runtype.Core, innerValidate: InnerValidate, parsing: boolean) =>
 	(received: string): Result<unknown> => {
@@ -383,7 +382,7 @@ const reviveValidate =
 			const reviver = revivers
 			const validated = innerValidate({ expected, received: reviver(received), parsing })
 			if (!validated.success && validated.code === "VALUE_INCORRECT" && expected.tag === "literal")
-				// TODO: Temporary fix to show unrevived value in message; needs refactor
+				// **TODO** Refactor this temporary fix for displaying the original value in the message.
 				return FAILURE.VALUE_INCORRECT({ expected, received })
 			return validated
 		}

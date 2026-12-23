@@ -63,7 +63,7 @@ Deno.test("Parser", async t => {
 				const O = Object({ x: ParseInt, y: String.default("fallback") }).asPartial()
 				const absent: Parsed<typeof O> = { y: "fallback" }
 				const present: Parsed<typeof O> = { x: 42, y: "fallback" }
-				// @ts-expect-error: x is a number after parsing
+				// @ts-expect-error: `x` is a number after parsing
 				const invalid: Parsed<typeof O> = { x: "42", y: "fallback" }
 				assertEquals(O.parse({}), absent)
 				assertEquals(O.parse({ x: "42" }), present)

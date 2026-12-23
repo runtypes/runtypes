@@ -111,7 +111,7 @@ const show =
 					return "key" in runtype
 						? runtype.key === undefined
 							? "unique symbol"
-							: "symbol" // TODO: <https://github.com/microsoft/TypeScript/issues/35909>
+							: "symbol" // **TODO** <https://github.com/microsoft/TypeScript/issues/35909>
 						: "symbol"
 				case "literal":
 					return showLiteral(runtype.value)
