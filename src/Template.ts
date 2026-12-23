@@ -96,7 +96,7 @@ type TemplateStatic<
  *   Intersect(
  *     Number.withConstraint(n => n === 42),
  *     String.withConstraint(s => s.length === 2),
- *     // `Number` in `Template` accepts representations such as `"0x2A"`. Constrain the string length to accept only `"42"`.
+ *     // `Number`s in `Template` accept alternative representations like `"0x2A"`, thus we have to constraint the length of string, to accept only `"42"`
  *   ),
  * );
  * ```
@@ -340,7 +340,7 @@ const getReviversFor = (runtype: Runtype.Core): Revivers => {
 	}
 }
 
-/** Recursively revive and validate the input against `expected`. */
+/** Recursively map corresponding reviver and  */
 const reviveValidate =
 	(expected: Runtype.Core, innerValidate: InnerValidate, parsing: boolean) =>
 	(received: string): Result<unknown> => {

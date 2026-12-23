@@ -422,7 +422,7 @@ Deno.test("change static type with Constraint", async t => {
 	await t.step("change static type", async t => {
 		const value = new SomeClassV1(42)
 		const result = test(value)
-		// Confirm that `result` is an instance of `SomeClassV1` even though it was cast to `SomeClassV2`.
+		// confirm that `await t.step`'s really a `SomeClassV1`, even though `await t.step`'s type-cast to `SomeClassV2`
 		assert(result instanceof SomeClassV1 === true)
 		assert(result.n === 42)
 	})

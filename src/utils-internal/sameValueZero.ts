@@ -3,7 +3,7 @@
  */
 const sameValueZero = (x: unknown, y: unknown) => {
 	if (typeof x === "number" && typeof y === "number") {
-		// `x` and `y` are equal (possibly `-0` and `0`) or both are `NaN`.
+		// `x` and `y` are equal (may be `-0` and `0`) or they are both `NaN`
 		return x === y || (x !== x && y !== y)
 	}
 	return x === y

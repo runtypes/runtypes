@@ -329,7 +329,7 @@ Template(
 	Intersect(
 		Number.withConstraint(n => n === 42),
 		String.withConstraint(s => s.length === 2),
-		// `Number` in `Template` accepts representations such as `"0x2A"`. Constrain the string length to accept only `"42"`.
+		// `Number`s in `Template` accept alternative representations like `"0x2A"`, thus we have to constraint the length of string, to accept only `"42"`
 	),
 )
 ```
@@ -343,7 +343,7 @@ A `Template` internally constructs a `RegExp` to parse strings. This can lead to
 ```ts
 const UpperCaseString = String.withConstraint(s => s === s.toUpperCase())
 const LowerCaseString = String.withConstraint(s => s === s.toLowerCase())
-Template(UpperCaseString, LowerCaseString) // **Do not do this!**
+Template(UpperCaseString, LowerCaseString) // **DON'T DO THIS!**
 ```
 
 The only thing we can do for parsing such strings correctly is brute-forcing every single possible combination until it fulfills all the constraints, which must be hardly done. Actually `Template` treats `String` runtypes as the simplest `RegExp` pattern `.*` and the “greedy” strategy is always used, that is, the above runtype won't work expectedly because the entire pattern is just `^(.*)(.*)$` and the first `.*` always wins. You have to avoid using `Constraint` this way, and instead manually parse it using a single `Constraint` which covers the entire string.
@@ -438,7 +438,7 @@ Use `.required()` to reuse an optional field in a schema that requires it. This 
 ```ts
 const Draft = Object({ title: String.nullable().optional() })
 const Submitted = Draft.extend({ title: Draft.fields.title.required() })
-// `Submitted` requires `title` but still accepts `null`.
+// `Submitted` requires `title`, but still accepts `null`.
 const Published = Draft.extend({ title: Draft.fields.title.required().nonNull() })
 // `Published` requires a `string`.
 ```
