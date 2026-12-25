@@ -1,5 +1,6 @@
 import BigInt from "./BigInt.ts"
 import Boolean from "./Boolean.ts"
+import Intersect from "./Intersect.ts"
 import Literal from "./Literal.ts"
 import Number from "./Number.ts"
 import { type Static } from "./Runtype.ts"
@@ -119,5 +120,55 @@ Deno.test("template", async t => {
 		const Flag = Template(Union(Boolean, Literal("yes")))
 		assertEquals(Flag.parse("yes"), "yes")
 		assertEquals(Flag.parse("false"), "false")
+	})
+
+	await t.step("supports branded inner unions and intersects", async t => {
+		const Side = Union(Literal("top"), Literal("left")).withBrand("Side")
+		const Margin = Template("margin-", Side)
+		assert(Margin.inspect("margin-top").success)
+		assert(Margin.inspect("margin-left").success)
+		assert(!Margin.inspect("margin-foo").success)
+		assertEquals<string>(Margin.parse("margin-top"), "margin-top")
+
+		const Answer = Intersect(
+			Number.withConstraint(n => n === 42),
+			String.withConstraint(s => s.length === 2),
+		).withBrand("Answer")
+		assert(Template("is-", Answer).inspect("is-42").success)
+		assert(!Template("is-", Answer).inspect("is-0x2A").success)
+	})
+
+	await t.step("supports constrained inner unions", async t => {
+		const received: unknown[] = []
+		const Size = Union(Number, Literal("auto")).withConstraint(x => {
+			received.push(x)
+			return x === "auto" || 0 < x
+		})
+		const Width = Template("w-", Size)
+		assert(Width.guard("w-10"))
+		assert(Width.guard("w-auto"))
+		assert(!Width.guard("w-0"))
+		assertEquals(received, [10, "auto", 0])
+	})
+
+	await t.step("supports parsers on non-string inner runtypes", async t => {
+		const Next = Template(
+			"page-",
+			Number.withParser(n => n + 1),
+		)
+		assert(Next.guard("page-1"))
+		// @ts-expect-error: should fail
+		assert(!Next.guard("page-x"))
+		assertEquals(Next.parse("page-1"), "page-2")
+
+		const Level = Union(Number, Literal("max")).withParser(x => (x === "max" ? 9 : x))
+		assertEquals(Template("lv-", Level).parse("lv-max"), "lv-9")
+		assertEquals(Template("lv-", Level).parse("lv-3"), "lv-3")
+
+		const Failing = Number.withParser((n): number => {
+			throw new Error(`${n}`)
+		})
+		assert(Template("x-", Failing).guard("x-1"))
+		assert(!Template("x-", Failing).inspect("x-1").success)
 	})
 })

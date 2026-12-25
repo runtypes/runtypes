@@ -1,3 +1,4 @@
+import type Constraint from "./Constraint.ts"
 import type Intersect from "./Intersect.ts"
 import type Literal from "./Literal.ts"
 import Runtype, { type Parsed, type Static } from "./Runtype.ts"
@@ -317,27 +318,10 @@ const revivers: {
 	undefined: [() => undefined, "undefined"],
 }
 
-type Revivers = Reviver | Revivers[]
-const getReviversFor = (runtype: Runtype.Core): Revivers => {
-	Runtype.assertIsRuntype(runtype)
-	switch (runtype.tag) {
-		case "literal": {
-			const [reviver] = revivers[typeOf(runtype.value)] || [identity]
-			return reviver
-		}
-		case "brand":
-			return getReviversFor(runtype.entity as Runtype)
-		case "constraint":
-			return getReviversFor(runtype.underlying as Runtype)
-		case "union":
-			return runtype.alternatives.map(alternative => getReviversFor(alternative as Runtype))
-		case "intersect":
-			return runtype.intersectees.map(alternative => getReviversFor(alternative as Runtype))
-		default: {
-			const [reviver] = revivers[runtype.tag] || [identity]
-			return reviver
-		}
-	}
+const getReviverFor = (runtype: Runtype.Interfaces): Reviver => {
+	const tag = runtype.tag === "literal" ? typeOf(runtype.value) : runtype.tag
+	const [reviver] = revivers[tag] || [identity]
+	return reviver
 }
 
 /** Recursively revive `received` and validate it against `expected`. */
@@ -345,46 +329,60 @@ const reviveValidate =
 	(expected: Runtype.Core, innerValidate: InnerValidate, parsing: boolean) =>
 	(received: string): Result<unknown> => {
 		Runtype.assertIsRuntype(expected)
-		const revivers = getReviversFor(expected)
-		if (Array.isArray(revivers)) {
-			switch (expected.tag) {
-				case "union":
-					for (const alternative of expected.alternatives) {
-						// Skip alternatives whose own pattern doesn't match, so e.g. `"auto"` isn't revived by `Number` into `NaN`
-						const pattern = getRegExpPatternFor(alternative as Runtype)
-						if (!new RegExp(`^(?:${pattern})$`, "su").test(received)) continue
-						const validated = reviveValidate(
-							alternative as Runtype,
-							innerValidate,
-							parsing,
-						)(received)
-						if (validated.success) return validated
-					}
-					return FAILURE.TYPE_INCORRECT({ expected, received })
-				case "intersect": {
-					let parsed: any = undefined
-					for (const intersectee of expected.intersectees) {
-						const validated = reviveValidate(
-							intersectee as Runtype,
-							innerValidate,
-							parsing,
-						)(received)
-						if (!validated.success) return validated
-						parsed = validated.value
-					}
-					return SUCCESS(parsing ? parsed : received)
+		switch (expected.tag) {
+			case "brand":
+				return reviveValidate(expected.entity, innerValidate, parsing)(received)
+			case "constraint": {
+				// Constraints always receive a parsed value.
+				const validated = reviveValidate(expected.underlying, innerValidate, true)(received)
+				if (!validated.success) return validated
+				const constraint: Constraint["constraint"] = expected.constraint
+				try {
+					constraint(validated.value)
+					return SUCCESS(parsing ? validated.value : received)
+				} catch (error) {
+					return FAILURE.CONSTRAINT_FAILED({ expected, received, thrown: error })
 				}
-				default:
-					/* istanbul ignore next */
-					throw Error("impossible")
 			}
-		} else {
-			const reviver = revivers
-			const validated = innerValidate({ expected, received: reviver(received), parsing })
-			if (!validated.success && validated.code === "VALUE_INCORRECT" && expected.tag === "literal")
-				// TODO: Temporary fix to show unrevived value in message; needs refactor
-				return FAILURE.VALUE_INCORRECT({ expected, received })
-			return validated
+			case "parser": {
+				const validated = reviveValidate(expected.underlying, innerValidate, parsing)(received)
+				if (!validated.success || !parsing) return validated
+				try {
+					return SUCCESS(expected.parser(validated.value))
+				} catch (error) {
+					return FAILURE.PARSING_FAILED({ expected, received, thrown: error })
+				}
+			}
+			case "union":
+				for (const alternative of expected.alternatives) {
+					// Skip alternatives whose own pattern doesn't match, so e.g. `"auto"` isn't revived by `Number` into `NaN`
+					const pattern = getRegExpPatternFor(alternative as Runtype)
+					if (!new RegExp(`^(?:${pattern})$`, "su").test(received)) continue
+					const validated = reviveValidate(alternative as Runtype, innerValidate, parsing)(received)
+					if (validated.success) return validated
+				}
+				return FAILURE.TYPE_INCORRECT({ expected, received })
+			case "intersect": {
+				let parsed: any = undefined
+				for (const intersectee of expected.intersectees) {
+					const validated = reviveValidate(intersectee as Runtype, innerValidate, parsing)(received)
+					if (!validated.success) return validated
+					parsed = validated.value
+				}
+				return SUCCESS(parsing ? parsed : received)
+			}
+			default: {
+				const reviver = getReviverFor(expected)
+				const validated = innerValidate({ expected, received: reviver(received), parsing })
+				if (
+					!validated.success &&
+					validated.code === "VALUE_INCORRECT" &&
+					expected.tag === "literal"
+				)
+					// TODO: Temporary fix to show unrevived value in message; needs refactor
+					return FAILURE.VALUE_INCORRECT({ expected, received })
+				return validated
+			}
 		}
 	}
 
@@ -396,6 +394,7 @@ const getRegExpPatternFor = (runtype: Runtype.Core): string => {
 		case "brand":
 			return getRegExpPatternFor(runtype.entity as Runtype)
 		case "constraint":
+		case "parser":
 			return getRegExpPatternFor(runtype.underlying as Runtype)
 		case "union":
 			return runtype.alternatives
