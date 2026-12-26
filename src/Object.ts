@@ -152,6 +152,10 @@ namespace Object {
 	}
 }
 
+/** Numeric keys are turned into strings when used as property keys. */
+const toOwnKey = (key: PropertyKey): string | symbol =>
+	typeof key === "number" ? globalThis.String(key) : key
+
 const Object = <O extends Object.Fields>(fields: O): Object<O> => {
 	return Runtype.create<Object<O>>(
 		({
@@ -235,21 +239,23 @@ const Object = <O extends Object.Fields>(fields: O): Object<O> => {
 				asReadonly: () => self.clone(),
 
 				pick: (...keys: PropertyKey[]) => {
+					const picked = keys.map(toOwnKey)
 					const cloned = self.clone()
 					const existingKeys = enumerableKeysOf(self.fields)
 					const fields: any = {}
 					for (const key of existingKeys)
-						if (keys.includes(key)) defineProperty(fields, key, self.fields[key])
+						if (picked.includes(key)) defineProperty(fields, key, self.fields[key])
 					cloned.fields = fields
 					return cloned
 				},
 
 				omit: (...keys: PropertyKey[]) => {
+					const omitted = keys.map(toOwnKey)
 					const cloned = self.clone()
 					const existingKeys = enumerableKeysOf(self.fields)
 					const fields: any = {}
 					for (const key of existingKeys)
-						if (!keys.includes(key)) defineProperty(fields, key, self.fields[key])
+						if (!omitted.includes(key)) defineProperty(fields, key, self.fields[key])
 					cloned.fields = fields
 					return cloned
 				},

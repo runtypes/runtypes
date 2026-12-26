@@ -62,6 +62,10 @@ Deno.test("Object", async t => {
 			assertEquals(globalThis.Object.keys(PetMember.fields), [])
 			assert(PetMember.guard(petMember))
 		})
+		await t.step("works with numeric keys", async t => {
+			const Responses = Object({ 200: String, 404: String, default: String })
+			assertEquals(globalThis.Object.keys(Responses.pick(200, 404).fields), ["200", "404"])
+		})
 	})
 
 	await t.step("omit", async t => {
@@ -78,6 +82,10 @@ Deno.test("Object", async t => {
 			const petMember: PetMember = { name: "", home: "", rank: "" }
 			assertEquals(globalThis.Object.keys(PetMember.fields), ["name", "rank", "home"])
 			assert(PetMember.guard(petMember))
+		})
+		await t.step("works with numeric keys", async t => {
+			const Responses = Object({ 200: String, 404: String, default: String })
+			assertEquals(globalThis.Object.keys(Responses.omit(200, 404).fields), ["default"])
 		})
 	})
 
