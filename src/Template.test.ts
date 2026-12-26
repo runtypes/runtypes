@@ -138,6 +138,26 @@ Deno.test("template", async t => {
 		assert(!Template("is-", Answer).inspect("is-0x2A").success)
 	})
 
+	await t.step("rejects text that doesn't match the pattern of an intersectee", async t => {
+		const Positive = Intersect(
+			Number,
+			Number.withConstraint(n => !(n <= 0)),
+		)
+		const Size = Template(Positive, "px")
+		assert(Size.guard("12px"))
+		assert(!Size.inspect("0px").success)
+		assert(!Size.inspect("px").success)
+		assert(!Size.inspect("abcpx").success)
+		assert(!Template(Intersect(Boolean, Boolean)).inspect("abc").success)
+
+		const Id = Template("id-", Intersect(BigInt, BigInt))
+		assert(Id.guard("id-12"))
+		assert(!Id.inspect("id-abc").success)
+		assert(
+			!Template("id-", Union(Intersect(BigInt, BigInt), Literal("none"))).inspect("id-abc").success,
+		)
+	})
+
 	await t.step("supports constrained inner unions", async t => {
 		const received: unknown[] = []
 		const Size = Union(Number, Literal("auto")).withConstraint(x => {
