@@ -356,8 +356,7 @@ const reviveValidate =
 			case "union":
 				for (const alternative of expected.alternatives) {
 					// Skip alternatives whose own pattern doesn't match, so e.g. `"auto"` isn't revived by `Number` into `NaN`
-					const pattern = getRegExpPatternFor(alternative as Runtype)
-					if (!new RegExp(`^(?:${pattern})$`, "su").test(received)) continue
+					if (!matchesPatternOf(alternative as Runtype, received)) continue
 					const validated = reviveValidate(alternative as Runtype, innerValidate, parsing)(received)
 					if (validated.success) return validated
 				}
@@ -365,6 +364,9 @@ const reviveValidate =
 			case "intersect": {
 				let parsed: any = undefined
 				for (const intersectee of expected.intersectees) {
+					// The pattern of an `Intersect` accepts any string, so each intersectee has to be tested before reviving
+					if (!matchesPatternOf(intersectee as Runtype, received))
+						return FAILURE.TYPE_INCORRECT({ expected, received })
 					const validated = reviveValidate(intersectee as Runtype, innerValidate, parsing)(received)
 					if (!validated.success) return validated
 					parsed = validated.value
@@ -414,6 +416,10 @@ const getRegExpPatternFor = (runtype: Runtype.Core): string => {
 		}
 	}
 }
+
+/** Tests whether the whole of `received` matches the pattern of the runtype. */
+const matchesPatternOf = (runtype: Runtype.Core, received: string): boolean =>
+	new RegExp(`^(?:${getRegExpPatternFor(runtype)})$`, "su").test(received)
 
 const createRegExpForTemplate = <
 	A extends readonly [string, ...string[]],
