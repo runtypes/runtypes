@@ -1,3 +1,4 @@
+import Intersect from "./Intersect.ts"
 import Literal from "./Literal.ts"
 import Number from "./Number.ts"
 import Object from "./Object.ts"
@@ -162,5 +163,15 @@ Deno.test("Constraint", async t => {
 			),
 		)
 		assertEquals(T.parse("42"), "42")
+	})
+	await t.step("receives the parsed value even if the underlying runtype has already validated the same object", async t => {
+		const User = Object({ name: String.withParser(name => name.trim()) })
+		const NamedUser = User.withConstraint(user => user.name !== "")
+		for (const T of [Intersect(User, NamedUser), Intersect(NamedUser, User)]) {
+			assert(T.guard({ name: " John " }))
+			assert(!T.guard({ name: " " }))
+			assert(!T.inspect({ name: " " }).success)
+			assertEquals(T.parse({ name: " John " }), { name: "John" })
+		}
 	})
 })
