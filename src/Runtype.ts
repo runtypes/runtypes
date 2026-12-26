@@ -118,7 +118,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 					memoParsed: WeakMap<object, Map<object, object>>
 				}) => {
 					if (isObject(received)) {
-						const memo = visited.memo(received, expected, null)
+						const memo = visited.memo(received, expected, parsing, null)
 						if (memo) return memo
 						else if (memo === undefined) {
 							const innerValidate = Runtype.#createInnerValidate(visited)
@@ -132,7 +132,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 							})
 							// Only in-progress outputs can be targets of recursive wrapper references.
 							memoParsed?.get(received)?.delete(expected[RuntypePrivate])
-							visited.memo(received, expected, result)
+							visited.memo(received, expected, parsing, result)
 							return result
 						} else {
 							// Recursive wrappers can differ from the `Object` or `Record` currently building their output. Use the innermost active output for those wrappers.
@@ -536,18 +536,24 @@ type VisitedState = {
 	memo: (
 		candidate: object,
 		runtype: Runtype.Core,
+		parsing: boolean,
 		result: Result<any> | null,
 	) => Result<any> | null | undefined
 }
 
 const createVisitedState = (): VisitedState => {
-	const map = new WeakMap<object, WeakMap<Runtype.Core, Result<any> | null>>()
+	type Memo = WeakMap<object, WeakMap<Runtype.Core, Result<any> | null>>
+	// `Constraint` parses its underlying runtype even when only validating, so the same value can be visited in both modes, whose results differ.
+	const parsed: Memo = new WeakMap()
+	const validated: Memo = new WeakMap()
 
 	const memo = (
 		candidate: object,
 		runtype: Runtype.Core,
+		parsing: boolean,
 		result: Result<any> | null,
 	): Result<any> | null | undefined => {
+		const map = parsing ? parsed : validated
 		const inner = map.get(candidate) ?? new WeakMap()
 		map.set(candidate, inner)
 		const memo = inner.get(runtype)
