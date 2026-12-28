@@ -17,8 +17,7 @@ The following versions are useful starting points when choosing a Runtypes relea
 | Runtypes release | TypeScript version |
 | ---------------- | ------------------ |
 | 6.6.0–6.7.0      | 4.5.2              |
-| 7.0.0–7.0.2      | 5.6.2              |
-| 7.0.4–7.0.5      | 5.6.2              |
+| 7+               | 5.6.2              |
 
 Runtypes 7.0.5 was also verified with TypeScript 5.4.5, 5.5.4 and 5.9.3. It reports declaration errors with TypeScript 5.3.3. Runtypes 7.0.3 has a type predicate declaration error with TypeScript 5.6.2 that was fixed in 7.0.4, so use 7.0.4 or later when upgrading to version 7.
 
