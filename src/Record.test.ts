@@ -71,6 +71,29 @@ Deno.test("Record", async t => {
 		})
 	})
 
+	await t.step("should work with keys being nested unions", async t => {
+		const Letter = Union(Literal("a"), Literal("b"))
+		const Dict = Record(Union(Letter, Union(Literal("c"), Number)), Number)
+		const value: Static<typeof Dict> = { a: 1, b: 2, c: 3, 4: 5 }
+		assertEquals(Dict.check(value), value)
+		assertEquals(Dict.guard({ a: 1, b: 2, c: 3, d: 4 }), false)
+		const error = assertThrows(() => Dict.check({ a: 1 }))
+		assertInstanceOf(error, ValidationError)
+		assertObjectMatch(error, {
+			failure: {
+				code: Failcode.CONTENT_INCORRECT,
+				details: {
+					b: {
+						code: Failcode.PROPERTY_MISSING,
+					},
+					c: {
+						code: Failcode.PROPERTY_MISSING,
+					},
+				},
+			},
+		})
+	})
+
 	await t.step("should work with certain edge case number keys", async t => {
 		const D = Record(Number, String)
 		type D = Static<typeof D>
