@@ -45,43 +45,34 @@ interface Record<
 	value: V
 }
 
-const extractLiteralKeys = (runtype: Runtype.Core<PropertyKey>) => {
-	const literalKeys: PropertyKey[] = []
+const extractLiteralKeys = (runtype: Runtype.Core<PropertyKey>): PropertyKey[] => {
 	const inner = unwrapTrivial(runtype as Runtype)
 	switch (inner.tag) {
-		case "literal": {
+		case "literal":
 			switch (typeof inner.value) {
 				case "string":
 				case "number":
 				case "symbol":
-					literalKeys.push(inner.value)
+					return [inner.value]
 			}
-			break
-		}
-		case "union": {
-			for (const alternative of inner.alternatives) {
+			return []
+		case "union":
+			return inner.alternatives.flatMap(alternative => {
 				const inner = unwrapTrivial(alternative as Runtype)
 				switch (inner.tag) {
-					case "literal": {
-						switch (typeof inner.value) {
-							case "string":
-							case "number":
-							case "symbol":
-								literalKeys.push(inner.value)
-						}
-						break
-					}
+					case "literal":
+					case "union":
+						return extractLiteralKeys(inner as Runtype.Core<PropertyKey>)
 					case "string":
 					case "number":
 					case "symbol":
-						break
+						return []
 					default:
 						throw new Error(`Unsupported runtype for \`Record\` keys: ${show(inner)}`)
 				}
-			}
-		}
+			})
 	}
-	return literalKeys
+	return []
 }
 
 const Record = <K extends Runtype.Core<PropertyKey>, V extends Runtype.Core>(
