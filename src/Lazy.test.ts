@@ -88,4 +88,60 @@ Deno.test("Lazy", async t => {
 			assertEquals(optionalTag, "string")
 		},
 	)
+
+	await t.step("preserves parsed cycles through Union", () => {
+		type Node = { name: string; next: Node | null }
+		const Node: Runtype<Node> = Lazy(() =>
+			Object({ name: String.withParser(s => s.trim()), next: Node.nullable() }),
+		)
+		const input: Node & { extra?: number } = { name: " root ", extra: 1, next: null }
+		input.next = input
+		const parsed = Node.parse(input)
+		assertEquals(parsed.name, "root")
+		assertEquals("extra" in parsed, false)
+		assertEquals(parsed.next === parsed, true)
+		assertEquals(parsed === input, false)
+	})
+
+	await t.step("preserves parsed cycles through Array and Tuple", () => {
+		type Tree = { name: string; children: Tree[] }
+		const Tree: Runtype<Tree> = Lazy(() =>
+			Object({ name: String.withParser(s => s.trim()), children: Array(Tree) }),
+		)
+		const treeInput: Tree = { name: " root ", children: [] }
+		treeInput.children.push(treeInput)
+		const parsedTree = Tree.parse(treeInput)
+		assertEquals(parsedTree.name, "root")
+		assertEquals(parsedTree.children[0] === parsedTree, true)
+		assertEquals(parsedTree.children[0] === treeInput, false)
+
+		type Pair = { name: string; pair: [string, Pair] }
+		const Pair: Runtype<Pair> = Lazy(() =>
+			Object({ name: String.withParser(s => s.trim()), pair: Tuple(String, Pair) }),
+		)
+		const pairInput = { name: " root ", pair: undefined as unknown as [string, Pair] }
+		pairInput.pair = ["self", pairInput]
+		const parsedPair = Pair.parse(pairInput)
+		assertEquals(parsedPair.name, "root")
+		assertEquals(parsedPair.pair[1] === parsedPair, true)
+		assertEquals(parsedPair.pair[1] === pairInput, false)
+	})
+
+	await t.step("preserves parsed cycles across mutually recursive Lazy schemas", () => {
+		type A = { name: string; bs: { [key: string]: B } }
+		type B = { a: A }
+		const A: Runtype<A> = Lazy(() =>
+			Object({ name: String.withParser(s => s.trim()), bs: Record(String, B) }),
+		)
+		const B: Runtype<B> = Lazy(() => Object({ a: A }))
+		const a: A & { extra?: number } = { name: " a ", extra: 1, bs: {} }
+		const b: B = { a }
+		a.bs.one = b
+		const parsed = A.parse(a)
+		assertEquals(parsed.name, "a")
+		assertEquals("extra" in parsed, false)
+		assertEquals(parsed.bs.one?.a === parsed, true)
+		assertEquals(parsed === a, false)
+		assertEquals(parsed.bs.one === b, false)
+	})
 })

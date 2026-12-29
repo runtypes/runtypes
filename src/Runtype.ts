@@ -92,9 +92,13 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	): R => new Runtype(validate as any, base) as R
 
 	static #createInnerValidate =
-		(visited: VisitedState): InnerValidate =>
+		(visited: VisitedState, memoParsed: WeakMap<object, Map<object, object>>): InnerValidate =>
 		context =>
-			(context.expected as Runtype)[RuntypePrivate]({ ...context, visited })
+			(context.expected as Runtype)[RuntypePrivate]({
+				...context,
+				visited,
+				memoParsed: context.memoParsed ?? memoParsed,
+			})
 
 	/** @internal */ private constructor(
 		validate: (context: Context<Runtype<T, X>> & { innerValidate: InnerValidate }) => Result<T | X>,
@@ -121,7 +125,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 						const memo = visited.memo(received, expected, parsing, null)
 						if (memo) return memo
 						else if (memo === undefined) {
-							const innerValidate = Runtype.#createInnerValidate(visited)
+							const innerValidate = Runtype.#createInnerValidate(visited, memoParsed)
 							const result = expected[RuntypePrivate].validate({
 								received,
 								innerValidate,
@@ -142,7 +146,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 							return SUCCESS((parsing && parsed) || received)
 						}
 					} else {
-						const innerValidate = Runtype.#createInnerValidate(visited)
+						const innerValidate = Runtype.#createInnerValidate(visited, memoParsed)
 						return expected[RuntypePrivate].validate({
 							received,
 							innerValidate,
@@ -180,6 +184,7 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 			received: x,
 			visited: createVisitedState(),
 			parsing: options.parse ?? true,
+			memoParsed: new WeakMap(),
 		}) as Result<P extends true ? X : Validated<T, U>>
 	}
 

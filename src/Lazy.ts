@@ -26,7 +26,8 @@ const Lazy = <R extends Runtype.Core>(delayed: () => R): R => {
 	}
 
 	return Runtype.create<any>(
-		({ received, parsing }) => getWrapped().inspect(received, { parse: parsing }),
+		({ received, innerValidate, parsing }) =>
+			innerValidate({ expected: getWrapped(), received, parsing }),
 		self as Runtype.Base<R>,
 	) as R
 }
