@@ -70,6 +70,18 @@ Deno.test("Literal", async t => {
 			},
 		})
 	})
+	await t.step("invalidates object inheriting from null prototype object", async t => {
+		const value = Object.create(Object.create(null))
+		assert(!Literal(null).guard(value))
+		const error = assertThrows(() => Literal(null).check(value))
+		assertInstanceOf(error, ValidationError)
+		assertObjectMatch(error, {
+			message: "Expected null, but was object",
+			failure: {
+				code: Failcode.TYPE_INCORRECT,
+			},
+		})
+	})
 	await t.step("invalidates null prototype objects", async t => {
 		const error = assertThrows(() =>
 			Literal(null).check(
