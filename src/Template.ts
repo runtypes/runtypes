@@ -482,7 +482,9 @@ const Template: {
 								parsing,
 							)(value) as Result<string>
 							if (!validated.success) return validated
-							parsed += string + validated.value
+							// Unless a parser changed the number, keep its text, as e.g. `"1.10"` would become `"1.1"`.
+							parsed +=
+								string + ((validated.value as unknown) === Number(value) ? value : validated.value)
 						} else {
 							parsed += string
 						}

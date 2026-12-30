@@ -191,4 +191,15 @@ Deno.test("template", async t => {
 		assert(Template("x-", Failing).guard("x-1"))
 		assert(!Template("x-", Failing).inspect("x-1").success)
 	})
+
+	await t.step("keeps the text of numbers that no parser changes", async t => {
+		assertEquals(Template("v", Number).parse("v1.10"), "v1.10")
+		assertEquals(Template("order-", Number).parse("order-00042"), "order-00042")
+		assertEquals(
+			Template("id-", Number).parse("id-12345678901234567890"),
+			"id-12345678901234567890",
+		)
+		const Positive = Number.withConstraint(n => 0 < n)
+		assertEquals(Template("v", Union(Positive, Literal("x"))).parse("v1.0"), "v1.0")
+	})
 })
