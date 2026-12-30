@@ -67,7 +67,7 @@ type SpaceObject = Asteroid | Planet | Ship
 If the objects which are supposed to have these shapes are loaded from some external source, perhaps a JSON file, we need to validate that the objects conform to their specifications. We do so by building corresponding `Runtype`s in a very straightforward manner:
 
 ```ts
-import { Boolean, Number, String, Literal, Array, Tuple, Object, Union } from "runtypes"
+import { Boolean, Number, String, Literal, Array, Tuple, Object, Union, Runtype } from "runtypes"
 
 const Vector = Tuple(Number, Number, Number)
 
