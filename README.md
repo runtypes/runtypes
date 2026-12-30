@@ -216,12 +216,12 @@ const disembark = (value: unknown) => {
 
 ## Assertion function
 
-Runtypes provide an assertion function as the `assert` method:
+TypeScript requires an explicit type annotation on the receiver of an assertion method such as `SpaceObject.assert(value)`. If TypeScript inferred the type of `SpaceObject`, pass it to the static `Runtype.assert` method instead:
 
 ```ts
 const disembark = (value: unknown) => {
 	try {
-		SpaceObject.assert(value)
+		Runtype.assert(SpaceObject, value)
 		// `value: SpaceObject`
 		if (value.type === "ship") {
 			// `value: Ship`
@@ -231,7 +231,7 @@ const disembark = (value: unknown) => {
 }
 ```
 
-This might be uncomfortable that TypeScript requires you to manually write the type annotation for your runtype.
+Both forms narrow the original value and throw a `ValidationError` if it fails validation.
 
 ## Constraint checking
 
