@@ -382,6 +382,16 @@ class Runtype<T = any, X = T> implements Conformance<T, X> {
 	}
 
 	/**
+	 * Validates and narrows a value without requiring an explicit type annotation on the runtype. Throws `ValidationError` on failure.
+	 */
+	static assert<R extends Runtype.Core, U = Static<R>>(
+		runtype: R,
+		x: Target<Static<R>, U, R>,
+	): asserts x is Validated<Static<R>, U> {
+		runtype.assert(x)
+	}
+
+	/**
 	 * Guards if a value is a runtype.
 	 */
 	static isRuntype = (x: unknown): x is Runtype.Interfaces =>

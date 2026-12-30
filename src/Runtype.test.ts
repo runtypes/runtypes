@@ -258,6 +258,16 @@ Deno.test("Runtype", async t => {
 		assertEquals(enumerableKeysOf(Object({})), ["tag", "fields", "isExact"])
 	})
 
+	await t.step("static assert narrows with an inferred runtype", () => {
+		const Message = Object({ text: String })
+		const value: unknown = { text: "hello" }
+		Runtype.assert(Message, value)
+		const text: string = value.text
+		assertEquals(text, "hello")
+		const invalid: unknown = { text: 42 }
+		assertThrows(() => Runtype.assert(Message, invalid))
+	})
+
 	await t.step("generic unknown", async t => {
 		const validate =
 			<T>(runtype: Runtype.Core<T>) =>
