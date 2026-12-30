@@ -12,6 +12,28 @@ type RuntypeBrand<B extends string> = {
 	}
 }
 
+// Recreate the intersection contributed by successive calls to `withBrand`.
+type BrandIntersection<Names> = {
+	[K in keyof Names]: (brand: RuntypeBrand<Names[K] & string>) => void
+}[keyof Names] extends (brand: infer I) => void
+	? I
+	: never
+
+/**
+ * Removes the top-level runtype brands from a type, keeping its underlying value type.
+ *
+ * @example
+ * ```ts
+ * const Id = String.withBrand("Id")
+ * type PublicId = Unbrand<Static<typeof Id>> // string
+ * ```
+ */
+type Unbrand<T> = T extends { [RuntypeName]: infer Names }
+	? T extends infer U & BrandIntersection<Names>
+		? U
+		: T
+	: T
+
 /**
  * Adds a brand to the inferred static type.
  *
@@ -53,3 +75,5 @@ const Brand = <B extends string, R extends Runtype.Core>(brand: B, entity: R): B
 }
 
 export default Brand
+// eslint-disable-next-line import/no-named-export
+export type { Unbrand }
