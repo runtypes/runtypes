@@ -42,8 +42,8 @@ const Spread: {
 		/** @internal */
 		asSpreadable: <B extends Runtype.Base<any>>(base: B): B =>
 			defineIntrinsics(base, {
-				*[Symbol.iterator]() {
-					yield Spread(base as unknown as Runtype.Spreadable)
+				*[Symbol.iterator](this: Runtype.Spreadable) {
+					yield Spread(this)
 				},
 			}) as B,
 	},

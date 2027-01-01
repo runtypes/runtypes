@@ -149,4 +149,25 @@ Deno.test("Spread", async t => {
 		assertThrows(() => T.components)
 		assertThrows(() => U.components)
 	})
+	await t.step("keeps the spread runtype itself", async t => {
+		const A = Array(Literal(1))
+		const T = Tuple(Literal(0), ...A)
+		assert(!globalThis.Array.isArray(T.components))
+		assert(T.components.rest === A)
+		assert(T.components.rest.asReadonly().guard([1, 1]))
+		assert(!T.components.rest.asReadonly().guard([1, 0]))
+
+		const U = Union(Array(Literal(1)))
+		const TU = Tuple(Literal(0), ...U)
+		assert(!globalThis.Array.isArray(TU.components))
+		const restU: unknown = TU.components.rest
+		assert(restU === U)
+
+		const E = Array(Literal(1)).with({ foo: 1 })
+		const TE = Tuple(Literal(0), ...E)
+		assert(!globalThis.Array.isArray(TE.components))
+		const restE = TE.components.rest
+		assert(restE === E)
+		assert("foo" in restE && restE.foo === 1)
+	})
 })
