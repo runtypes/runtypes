@@ -107,7 +107,14 @@ const Record = <K extends Runtype.Core<PropertyKey>, V extends Runtype.Core>(
 				if (!Array.isArray(x) || keyRuntype.tag === "string")
 					return FAILURE.TYPE_INCORRECT({ expected, received: x })
 
-			const keys = [...new Set([...extractLiteralKeys(key), ...enumerableKeysOf(x)])]
+			const ownKeys = new Set<string | symbol>()
+			const keys = [...extractLiteralKeys(key), ...enumerableKeysOf(x)].filter(key => {
+				// Numeric literal keys and their string representations denote the same property.
+				const ownKey = typeof key === "number" ? globalThis.String(key) : key
+				if (ownKeys.has(ownKey)) return false
+				ownKeys.add(ownKey)
+				return true
+			})
 			const results: globalThis.Record<PropertyKey, Result<unknown>> = {}
 			const memoParsed = memoParsedInherited ?? new WeakMap()
 			const memo = memoParsed.get(x) ?? new Map()

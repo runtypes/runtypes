@@ -188,6 +188,31 @@ Deno.test("Record parses its values", () => {
 	assertEquals(input, { first: "hello", second: "world!" })
 })
 
+Deno.test("Record parses each numeric literal key once", () => {
+	for (const key of [Literal(1), Union(Literal(1), Literal("1"))]) {
+		let calls = 0
+		const schema = Record(
+			key,
+			Number.withParser(value => value + ++calls),
+		)
+		assertEquals(schema.parse({ 1: 10 }), { 1: 11 })
+		assertEquals(calls, 1)
+	}
+})
+
+Deno.test("Record keeps missing numeric literal keys in failure details", () => {
+	const schema = Record(Literal(1), Number)
+	assertObjectMatch(schema.inspect({}), {
+		code: Failcode.CONTENT_INCORRECT,
+		details: {
+			1: {
+				code: Failcode.PROPERTY_MISSING,
+				expected: { tag: "literal", value: 1 },
+			},
+		},
+	})
+})
+
 Deno.test("Record preserves symbol and prototype-named keys when parsing", () => {
 	const key = globalThis.Symbol("key")
 	const schema = Record(
